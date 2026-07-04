@@ -1,0 +1,27 @@
+# Secrets — never commit these
+.env
+credentials.json
+
+# Claude Code internal session data
+.claude/
+
+# Runtime data
+uploads/
+durian-data.json
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db

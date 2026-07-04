@@ -1,0 +1,2891 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Backfarm</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1e3a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Backfarm">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<script src="/vendor/tailwind.js"></script>
+<style>
+/* ════════════════════════════════════
+   POKEMON PIXEL THEME v2
+════════════════════════════════════ */
+@font-face {
+  font-family: 'TA 8 BIT';
+  src: url('/fonts/TA%208%20bit.ttf') format('truetype'),
+       url('/fonts/TA%208%20bit.otf') format('opentype');
+}
+
+body { margin:0; font-family:'TA 8 BIT',sans-serif; background:#1e3a5c; }
+
+/* ── Square pixel corners everywhere ── */
+*, *::before, *::after { border-radius:0 !important; }
+.rounded-full { border-radius:4px !important; }
+
+/* ── Pokemon card style (thick border + offset shadow) ── */
+.rounded-2xl, .rounded-xl, .rounded-lg {
+  border-radius:0 !important;
+}
+/* Border+shadow applies to every card; background ONLY forces to cream when
+   bg-white is explicitly present. Previously this set background on ANY
+   shadow-md/sm element regardless of its own bg-* class, which clobbered
+   colored gradient banners (bg-gradient-to-r ... text-white) down to
+   near-white — making their white text invisible. Colored/gradient
+   backgrounds must keep showing through untouched. */
+.rounded-2xl.shadow-md, .rounded-2xl.shadow-sm,
+.rounded-xl.shadow-sm, .rounded-xl.shadow-md,
+.rounded-2xl.bg-gradient-to-r, .rounded-xl.bg-gradient-to-r {
+  border:3px solid #35302a !important;
+  box-shadow:5px 5px 0 #35302a !important;
+}
+.rounded-2xl.bg-white, .rounded-xl.bg-white {
+  border:3px solid #35302a !important;
+  box-shadow:5px 5px 0 #35302a !important;
+  background:#f0e4cc !important;
+}
+
+/* ── Pokemon dialog double-border box ── */
+.poke-dialog {
+  border:4px solid #35302a !important;
+  box-shadow:6px 6px 0 #35302a !important;
+}
+.poke-dialog::after {
+  content:'';
+  position:absolute;
+  inset:6px;
+  border:2px solid #35302a;
+  pointer-events:none;
+}
+
+/* ── Colored state boxes ── */
+.rounded-2xl.bg-amber-50,.rounded-xl.bg-amber-50,
+.rounded-2xl.bg-green-50,.rounded-xl.bg-green-50,
+.rounded-2xl.bg-sky-50,.rounded-xl.bg-sky-50,
+.rounded-2xl.bg-red-50,.rounded-xl.bg-red-50,
+.rounded-2xl.bg-lime-50,.rounded-xl.bg-lime-50,
+.rounded-2xl.bg-stone-50,.rounded-xl.bg-stone-50 {
+  border:3px solid #35302a !important;
+  box-shadow:4px 4px 0 #35302a !important;
+}
+
+/* ── Pokemon outer grid background ── */
+.poke-outer {
+  background-color:#1e3a5c;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.05) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(255,255,255,0.05) 2px, transparent 2px);
+  background-size:32px 32px;
+  min-height:100vh;
+}
+
+/* ── Warm white base ── */
+.bg-white    { background:#f0e4cc !important; }
+.bg-stone-50 { background:#f0e4cc !important; }
+.bg-stone-100{ background:#ddd0b0 !important; }
+.bg-stone-200{ background:#c4a87a !important; }
+
+/* ── Tailwind's default grays (stone-300/400/500) are too pale against our
+   cream card backgrounds — labels/captions/status text using them were
+   nearly invisible. Darken to a comfortable, clearly-readable contrast. ── */
+.text-stone-300 { color:#7a6e5e !important; }
+.text-stone-400 { color:#4a3f35 !important; }
+.text-stone-500 { color:#35302a !important; }
+
+/* ── Pokemon HP bar ── */
+.h-3.rounded-full { border-radius:2px !important; }
+.h-3.overflow-hidden {
+  border:2px solid #35302a !important;
+  border-radius:2px !important;
+  box-shadow:2px 2px 0 #35302a !important;
+}
+
+/* ── TA 8 BIT pixel font — use .pxf for decorative/branding text ── */
+.pxf {
+  font-family:'TA 8 BIT', monospace !important;
+  line-height:1.8 !important;
+}
+
+/* ── Section headers — Pokemon black bar yellow text ── */
+main h2, main .poke-label {
+  display:flex !important;
+  align-items:center;
+  gap:6px;
+  background:#35302a !important;
+  color:#f0b800 !important;
+  font-family:'TA 8 BIT',sans-serif !important;
+  font-weight:700 !important;
+  font-size:18px !important;
+  padding:8px 12px !important;
+  margin-bottom:8px !important;
+  box-shadow:3px 3px 0 #1e3a5c !important;
+  letter-spacing:0.02em;
+  border:none !important;
+}
+
+/* ── Real content: bold TA 8 BIT at a comfortably large size ── */
+.font-extrabold.text-2xl,
+.font-extrabold.text-xl {
+  font-family:'TA 8 BIT',sans-serif !important;
+  font-size:25px !important;
+}
+[class*="text-xs"][class*="font-bold"],
+[class*="text-xs"][class*="font-semibold"] {
+  font-family:'TA 8 BIT',sans-serif !important;
+  font-size:15px !important;
+}
+
+/* ── Bump everyday labels/captions (stat units, form labels, status text)
+   noticeably larger — most of the app's "text-xs"/"text-sm" is real copy
+   someone needs to read, not tightly-fit decoration. Sized for outdoor/
+   older-eyes legibility, not just minimum contrast. ── */
+.text-xs { font-size:15px !important; }
+.text-sm { font-size:17px !important; }
+
+/* ── Pixel inputs ── */
+input[type="text"],input[type="number"],textarea {
+  border:3px solid #35302a !important;
+  background:#f0e4cc !important;
+  font-family:'TA 8 BIT',sans-serif;
+  box-shadow:3px 3px 0 #35302a !important;
+}
+input:focus,textarea:focus {
+  outline:3px solid #f0b800 !important;
+  outline-offset:0 !important;
+  box-shadow:none !important;
+}
+
+/* ── Pokemon nav button ── */
+.poke-nav {
+  display:flex; flex-direction:column; align-items:center;
+  padding:6px 4px 4px; border:3px solid #35302a;
+  min-width:52px; cursor:pointer; transition:none; position:relative;
+  font-family:'TA 8 BIT',sans-serif;
+}
+.poke-nav.active {
+  background:#1e3a5c;
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,0.25),
+             inset -1px -1px 0 rgba(0,0,0,0.3);
+}
+.poke-nav:not(.active) {
+  background:#f0e4cc;
+  box-shadow:4px 4px 0 #35302a;
+}
+.poke-nav:not(.active):active {
+  transform:translate(3px,4px);
+  box-shadow:1px 1px 0 #35302a;
+}
+
+/* ── Button press effect ── */
+button.active\:scale-95:active {
+  transform:translate(3px,4px) scale(1) !important;
+}
+
+/* ── Pokemon scrollbar ── */
+::-webkit-scrollbar { width:10px; }
+::-webkit-scrollbar-track { background:#1e3a5c; border-left:2px solid #35302a; }
+::-webkit-scrollbar-thumb { background:#1e3a5c; border:2px solid #35302a; }
+
+/* ── Chip/badge ── */
+.rounded-full.text-xs,.rounded-full.text-sm {
+  border:2px solid #35302a !important;
+  box-shadow:2px 2px 0 #35302a !important;
+}
+
+/* ── Slider ── */
+input[type="range"] { accent-color:#f0b800; height:8px; }
+
+/* ── Animations ── */
+@keyframes px-blink  { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes px-bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+@keyframes dogwalk   { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+@keyframes dogf1     { 0%,49.9%{opacity:1} 50%,100%{opacity:0} }
+@keyframes dogf2     { 0%,49.9%{opacity:0} 50%,100%{opacity:1} }
+.dog-f1{animation:dogf1 0.36s steps(1) infinite}
+.dog-f2{animation:dogf2 0.36s steps(1) infinite}
+
+/* ── Modal overlay ── */
+.fixed.inset-0 { background:rgba(10,10,10,0.8) !important; }
+
+/* ── Plot grid card header ── */
+.bg-stone-800 { background:#35302a !important; }
+
+/* ── Team/progress card ── */
+.bg-gradient-to-r.from-sky-500 {
+  border:3px solid #35302a !important;
+  box-shadow:5px 5px 0 #35302a !important;
+}
+
+/* ── HP bar amber override ── */
+.bg-amber-600.rounded-full { background:#7a6e5e !important; }
+
+/* ── Palette enforcement: override Tailwind color classes ── */
+.text-white { color:#f0e4cc !important; }
+
+/* Green (action/confirm) → navy */
+.bg-green-500,.bg-green-600,.bg-green-800 { background:#1e3a5c !important; }
+.text-green-500,.text-green-600,.text-green-700 { color:#f0b800 !important; }
+.from-green-500,.to-emerald-500 { --tw-gradient-from:#1e3a5c; --tw-gradient-to:#1e3a5c; }
+
+/* Blue/Sky → navy */
+.bg-blue-500,.bg-blue-600,.bg-sky-500 { background:#1e3a5c !important; }
+.text-blue-500,.text-blue-600 { color:#1e3a5c !important; }
+.from-sky-500,.to-sky-500 { --tw-gradient-from:#1e3a5c; --tw-gradient-to:#1e3a5c; }
+
+/* Amber/Orange → gold */
+.bg-amber-400,.bg-orange-400 { background:#f0b800 !important; }
+.bg-amber-100 { background:#f0e4cc !important; }
+.text-amber-800 { color:#35302a !important; }
+.from-amber-400,.to-orange-400 { --tw-gradient-from:#f0b800; --tw-gradient-to:#f0b800; }
+
+/* Red/Rose → dark brown */
+.bg-red-400,.bg-red-500,.bg-red-600 { background:#4a3f35 !important; }
+
+/* Worker avatar colors → distinct palette colors */
+.bg-rose-500 { background:#4a3f35 !important; }
+.bg-emerald-500 { background:#7a6e5e !important; }
+.bg-violet-500 { background:#35302a !important; }
+.bg-amber-500 { background:#f0b800 !important; }
+
+/* Stone text overrides */
+.text-stone-600 { color:#4a3f35 !important; }
+.text-stone-700 { color:#35302a !important; }
+
+/* Ring/border accent */
+.ring-stone-400 { --tw-ring-color:#c4a87a !important; }
+
+/* Gradient banners → flat palette */
+.bg-gradient-to-r.from-sky-500,
+.bg-gradient-to-r.from-green-500 { background:#1e3a5c !important; background-image:none !important; }
+.bg-gradient-to-r.from-amber-400 { background:#f0b800 !important; background-image:none !important; }
+
+/* ── Contrast fixes (must come LAST — override the text-stone-* rules above) ── */
+/* h2 section headers: use attribute selector to beat .text-stone-700 specificity */
+main h2[class], main .poke-label[class] { color:#f0b800 !important; }
+/* Navy banners → cream text; gold banner → darkest text (cream on gold is hard to read) */
+.bg-gradient-to-r.from-sky-500,
+.bg-gradient-to-r.from-green-500 { color:#f0e4cc !important; }
+.bg-gradient-to-r.from-amber-400 { color:#35302a !important; }
+/* Worker avatar color chips: amber/gold bg → dark check mark */
+.bg-amber-500 .text-white,
+.bg-amber-400 .text-white { color:#35302a !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="/vendor/react.development.js"></script>
+<script src="/vendor/react-dom.development.js"></script>
+<script src="/vendor/babel.min.js"></script>
+
+<script type="text/plain" id="app-source">
+const { useState, useEffect, useRef } = React;
+
+const TODAY = new Date().toISOString().slice(0, 10);
+
+const INITIAL_PLOTS = [
+  { id: 'A', name: 'แปลง A', variety: 'หมอนทอง', trees: 120, area: 45, health: 92, lastVisit: 1, taskIds: ['harvest', 'photo'] },
+  { id: 'B', name: 'แปลง B', variety: 'ก้านยาว',  trees: 95,  area: 38, health: 55, lastVisit: 8, taskIds: ['water', 'pest', 'photo'] },
+  { id: 'C', name: 'แปลง C', variety: 'ชะนี',     trees: 80,  area: 30, health: 78, lastVisit: 3, taskIds: ['fertilizer', 'photo'] },
+  { id: 'D', name: 'แปลง D', variety: 'หมอนทอง', trees: 150, area: 55, health: 38, lastVisit: 12, taskIds: ['water', 'fertilizer', 'pest', 'photo'] },
+  { id: 'E', name: 'แปลง E', variety: 'พวงมณี',  trees: 60,  area: 22, health: 96, lastVisit: 0, taskIds: ['photo'] },
+  { id: 'F', name: 'แปลง F', variety: 'หมอนทอง', trees: 110, area: 42, health: 70, lastVisit: 5, taskIds: ['pest', 'photo'] },
+  { id: 'G', name: 'แปลง G', variety: 'ก้านยาว',  trees: 85,  area: 32, health: 64, lastVisit: 6, taskIds: ['water', 'photo'] },
+  { id: 'H', name: 'แปลง H', variety: 'ชะนี',     trees: 100, area: 40, health: 89, lastVisit: 2, taskIds: ['harvest', 'photo'] },
+];
+
+function migratePlot(plot) {
+  if (plot.taskIds) return plot;
+  const taskIds = [];
+  if (plot.alerts?.water)      taskIds.push('water');
+  if (plot.alerts?.fertilizer) taskIds.push('fertilizer');
+  if (plot.alerts?.pest)       taskIds.push('pest');
+  if (plot.alerts?.harvest)    taskIds.push('harvest');
+  if (!taskIds.includes('photo')) taskIds.push('photo');
+  return { ...plot, taskIds };
+}
+
+const INITIAL_TASK_LIBRARY = [
+  { id: 'water',      icon: '💧', pi: 'water', label: 'ให้น้ำ',    bg: 'bg-sky-100'   },
+  { id: 'fertilizer', icon: '🌱', pi: 'plant', label: 'ใส่ปุ๋ย',   bg: 'bg-lime-100'  },
+  { id: 'pest',       icon: '🐛', pi: 'bug',   label: 'ตรวจแมลง',  bg: 'bg-red-100'   },
+  { id: 'harvest',    icon: '⭐', pi: 'star',  label: 'เก็บผล',    bg: 'bg-amber-100' },
+  { id: 'photo',      icon: '📷', pi: 'cam',   label: 'ถ่ายรูป',   bg: 'bg-stone-100' },
+];
+
+const INITIAL_WORKERS = [
+  { id: 'w1', name: 'สมชาย', role: 'หัวหน้าทีม ดูแลแปลง A-B', avatar: '👨‍🌾', color: 'bg-blue-500' },
+  { id: 'w2', name: 'มาลี', role: 'ดูแลแปลง B-C-G', avatar: '👩‍🌾', color: 'bg-rose-500' },
+  { id: 'w3', name: 'บุญมี', role: 'เร่งฟื้นฟูแปลง D', avatar: '👨‍🌾', color: 'bg-emerald-500' },
+  { id: 'w4', name: 'ประยงค์', role: 'ดูแลแปลง F-G-H', avatar: '👨‍🌾', color: 'bg-violet-500' },
+  { id: 'w5', name: 'ดารณี', role: 'ตรวจสภาพทั่วสวน', avatar: '👩‍🌾', color: 'bg-amber-500' },
+];
+
+const INITIAL_ASSIGNMENTS = {
+  'A-harvest': ['w1'], 'A-photo': ['w1'],
+  'B-water': ['w1'], 'B-pest': ['w1'], 'B-photo': ['w2'],
+  'C-fertilizer': ['w2'], 'C-photo': ['w2'],
+  'D-water': ['w3'], 'D-fertilizer': ['w3'], 'D-pest': ['w3'], 'D-photo': ['w3'],
+  'E-photo': ['w5'],
+  'F-pest': ['w4'], 'F-photo': ['w4'],
+  'G-water': ['w2'], 'G-photo': ['w4'],
+  'H-harvest': ['w4'], 'H-photo': ['w5'],
+};
+
+function normalizeAssignment(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean);
+  return [val];
+}
+
+const INITIAL_WAREHOUSE = {
+  medicine: [
+    { id: 'med1', name: 'ไกลโฟเซต',        qty: 20, unit: 'ลิตร',   minQty: 8  },
+    { id: 'med2', name: 'ไซเพอร์เมทริน',   qty: 4,  unit: 'ลิตร',   minQty: 5  },
+    { id: 'med3', name: 'แมนโคเซบ (เชื้อรา)', qty: 3, unit: 'กก.',  minQty: 3  },
+    { id: 'med4', name: 'คลอร์ไพริฟอส',    qty: 10, unit: 'ลิตร',   minQty: 4  },
+  ],
+  fertilizer: [
+    { id: 'fer1', name: 'ปุ๋ยสูตร 15-15-15', qty: 80, unit: 'กก.', minQty: 25 },
+    { id: 'fer2', name: 'ปุ๋ยอินทรีย์',      qty: 12, unit: 'ถุง',  minQty: 10 },
+    { id: 'fer3', name: 'ปุ๋ยยูเรีย 46-0-0', qty: 30, unit: 'กก.', minQty: 20 },
+    { id: 'fer4', name: 'ปุ๋ยโพแทสเซียม',   qty: 15, unit: 'กก.', minQty: 15 },
+  ],
+  machinery: [
+    { id: 'mac1', name: 'เครื่องพ่นยา',  qty: 3, unit: 'เครื่อง', minQty: 1, status: 'พร้อมใช้'   },
+    { id: 'mac2', name: 'รถตัดหญ้า',     qty: 1, unit: 'คัน',     minQty: 1, status: 'ซ่อมบำรุง'  },
+    { id: 'mac3', name: 'ปั๊มน้ำ',       qty: 2, unit: 'เครื่อง', minQty: 1, status: 'พร้อมใช้'   },
+    { id: 'mac4', name: 'สายยาง',        qty: 8, unit: 'เส้น',    minQty: 4, status: 'พร้อมใช้'   },
+  ],
+};
+
+const WAREHOUSE_CATS = {
+  medicine:   { label: 'ยา',          icon: '💊', unitHint: 'ลิตร / กก.',   nameHint: 'เช่น ไกลโฟเซต'      },
+  fertilizer: { label: 'ปุ๋ย',        icon: '🌱', unitHint: 'กก. / ถุง',    nameHint: 'เช่น ปุ๋ย 15-15-15'  },
+  machinery:  { label: 'เครื่องจักร', icon: '🚜', unitHint: 'เครื่อง / คัน', nameHint: 'เช่น เครื่องพ่นยา'  },
+};
+
+const MACH_STATUS = ['พร้อมใช้','ซ่อมบำรุง','เก็บเข้าโกดัง'];
+
+const ITEM_ICONS = {
+  medicine:   ['💊','🧪','🫙','🧴','💉','⚗️','🌿','🌱','🧫','🪣','🔬','🌡️','🩺','🩹'],
+  fertilizer: ['🌱','🌿','🪴','🌾','🌻','💐','🪣','⚗️','💧','🌍','♻️','🫙','🪨','🧂'],
+  machinery:  ['🚜','🔧','⚙️','🪛','🔩','🧰','🪚','🔨','⛽','🛠️','🪜','💡','🏗️','🚛'],
+};
+
+const DEFAULT_UNITS = ['ลิตร','กก.','กรัม','ถุง','ขวด','กล่อง','เครื่อง','คัน','เส้น','ม้วน','แผ่น','ชิ้น'];
+
+const AVATAR_OPTIONS = ['👨‍🌾', '👩‍🌾', '🧑‍🌾', '👨🏻‍🌾', '👩🏼‍🌾', '🧑🏽‍🌾'];
+const COLOR_OPTIONS = ['bg-blue-500', 'bg-rose-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-teal-500', 'bg-indigo-500', 'bg-fuchsia-500'];
+
+function getWorkerTaskKeys(workerId, assignments) {
+  return Object.entries(assignments)
+    .filter(([, v]) => normalizeAssignment(v).includes(workerId))
+    .map(([k]) => k);
+}
+
+function getCurrentPlotId(workerId, assignments, done) {
+  const keys = getWorkerTaskKeys(workerId, assignments);
+  const nextKey = keys.find(k => !done[k]);
+  return nextKey ? nextKey.split('-')[0] : null;
+}
+
+function getTasks(plot) {
+  return plot.taskIds || [];
+}
+
+function healthColor(value) {
+  if (value >= 75) return '#f0b800';
+  if (value >= 50) return '#f0b800';
+  return '#4a3f35';
+}
+
+function HealthRing({ value, size = 64, icon = null, avatarImg = null }) {
+  const color = healthColor(value);
+  const inner = size - 10;
+  const pixiSize = Math.round(inner * 0.72);
+  return (
+    <div
+      className="rounded-full flex items-center justify-center shrink-0"
+      style={{ width: size, height: size, background: `conic-gradient(${color} ${value * 3.6}deg, #ddd0b0 0deg)` }}
+    >
+      <div className="rounded-full bg-white overflow-hidden" style={{ width: inner, height: inner, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {avatarImg
+          ? <img src={avatarImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          : icon
+            ? <span style={{ fontSize: size * 0.32, lineHeight: 1 }}>{icon}</span>
+            : <PixI n="tree" s={pixiSize}/>}
+      </div>
+    </div>
+  );
+}
+
+function NavItem({ icon, label, active, badge, onClick }) {
+  return (
+    <button onClick={onClick} className={`poke-nav${active ? ' active' : ''}`}>
+      {active && (
+        <span style={{position:'absolute',left:'4px',top:'50%',transform:'translateY(-50%)',fontFamily:'TA 8 BIT',fontSize:'7px',color:'#f0b800',lineHeight:1}}>▶</span>
+      )}
+      <div className="relative">
+        <div style={{filter:active?'drop-shadow(0 0 3px rgba(248,200,0,0.9))':'none',display:'flex',alignItems:'center',justifyContent:'center'}}>
+          {typeof icon === 'string'
+            ? <span style={{fontSize:'18px'}}>{icon}</span>
+            : icon}
+        </div>
+        {badge > 0 && (
+          <span style={{position:'absolute',top:'-6px',right:'-8px',background:'#4a3f35',color:'#f0e4cc',fontFamily:'TA 8 BIT',fontSize:'7px',border:'2px solid #35302a',borderRadius:'2px',minWidth:'16px',height:'16px',display:'flex',alignItems:'center',justifyContent:'center',padding:'0 2px'}}>{badge}</span>
+        )}
+      </div>
+      <span style={{fontSize:'13px',fontWeight:active?'700':'600',color:active?'#f0b800':'#35302a',marginTop:'3px',whiteSpace:'nowrap'}}>{label}</span>
+    </button>
+  );
+}
+
+function AssignBadge({ workerId, workers, onClick }) {
+  const worker = workers.find(w => w.id === workerId);
+  return (
+    <button
+      onClick={onClick}
+      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-base overflow-hidden ${worker ? worker.color : 'bg-stone-200'}`}
+    >
+      {worker?.avatarImg
+        ? <img src={worker.avatarImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        : worker ? worker.avatar : <span className="text-stone-400 font-bold text-sm">?</span>}
+    </button>
+  );
+}
+
+function EditField({ label, value, onChange, autoFocus }) {
+  return (
+    <div className="w-full text-left">
+      <label className="text-xs text-stone-400 font-semibold">{label}</label>
+      <input
+        type="text"
+        value={value}
+        autoFocus={autoFocus}
+        onChange={e => onChange(e.target.value)}
+        onFocus={e => e.target.select()}
+        className="w-full mt-0.5 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-sm font-medium text-stone-700 focus:outline-none focus:border-green-400"
+      />
+    </div>
+  );
+}
+
+function InlineEdit({ value, onChange, textClass = '', onEditingChange }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  function save() {
+    const v = draft.trim();
+    if (v) onChange(v);
+    setEditing(false);
+    onEditingChange?.(false);
+  }
+  if (editing) return (
+    <input
+      autoFocus
+      value={draft}
+      onChange={e => setDraft(e.target.value)}
+      onFocus={e => e.target.select()}
+      onBlur={save}
+      onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { setDraft(value); setEditing(false); onEditingChange?.(false); } }}
+      className={`text-center bg-green-50 border-b-2 border-green-400 outline-none rounded-t-lg px-2 py-0.5 ${textClass}`}
+    />
+  );
+  return (
+    <button
+      type="button"
+      onClick={() => { setDraft(value); setEditing(true); onEditingChange?.(true); }}
+      className={`inline-flex items-center gap-1 cursor-text active:scale-95 ${textClass}`}
+    >
+      {value}<span className="text-xs opacity-25">✎</span>
+    </button>
+  );
+}
+
+/* ─── Pixel Icon System — pre-rendered PNG art (see generate_icons.py) ───
+   Drawn with PIL shape primitives instead of hand-typed ASCII pixel grids,
+   which kept producing proportion bugs (fat tree, broken star) from manual
+   character counting. Same n/s call signature as before so call sites
+   didn't need to change. */
+function PixI({ n, s = 16 }) {
+  return (
+    <img src={`/icons/${n}.png`} alt="" width={s} height={s}
+      style={{imageRendering:'pixelated',display:'block',flexShrink:0,objectFit:'contain'}}/>
+  );
+}
+
+function Stepper({ label, value, onChange, min = 0, step = 1 }) {
+  return (
+    <div className="flex items-center justify-between w-full">
+      <label className="text-xs text-stone-400 font-semibold">{label}</label>
+      <div className="flex items-center gap-2">
+        <button onClick={() => onChange(Math.max(min, value - step))} className="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold flex items-center justify-center active:scale-90">−</button>
+        <span className="font-bold text-stone-800 w-10 text-center">{value}</span>
+        <button onClick={() => onChange(value + step)} className="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold flex items-center justify-center active:scale-90">+</button>
+      </div>
+    </div>
+  );
+}
+
+const TASK_ICONS = ['💧','🌱','🐛','⭐','📷','🔧','🌿','🪣','✂️','🔍','🌡️','🧪','🚜','🌾','🏷️','🪴'];
+const TASK_COLORS = ['bg-sky-100','bg-lime-100','bg-red-100','bg-amber-100','bg-stone-100','bg-purple-100','bg-pink-100','bg-teal-100'];
+
+function LibraryManager({ taskLibrary, onUpdate, onClose }) {
+  const [newIcon, setNewIcon] = useState('🔧');
+  const [newLabel, setNewLabel] = useState('');
+  const [newColor, setNewColor] = useState('bg-purple-100');
+
+  function addTask() {
+    if (!newLabel.trim()) return;
+    onUpdate([...taskLibrary, { id: 'custom-' + Date.now(), icon: newIcon, label: newLabel.trim(), bg: newColor }]);
+    setNewLabel('');
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.4)'}} onClick={onClose}>
+      <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4" />
+        <h3 className="font-extrabold text-stone-800 text-base mb-3">📋 คลังประเภทงาน</h3>
+
+        <div className="flex-1 overflow-y-auto space-y-2 mb-4">
+          {taskLibrary.map(task => (
+            <div key={task.id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${task.bg}`}>
+              <span className="text-xl">{task.icon}</span>
+              <span className="flex-1 text-sm font-semibold text-stone-700">{task.label}</span>
+              {task.id.startsWith('custom-') && (
+                <button onClick={() => onUpdate(taskLibrary.filter(t => t.id !== task.id))} className="w-7 h-7 rounded-full bg-red-100 text-red-500 flex items-center justify-center text-xs font-bold shrink-0">✕</button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="border-t border-stone-100 pt-4">
+          <p className="text-xs text-stone-400 font-semibold mb-2">➕ เพิ่มประเภทงานใหม่</p>
+          <div className="flex gap-1.5 overflow-x-auto pb-2 mb-2">
+            {TASK_ICONS.map(ic => (
+              <button key={ic} onClick={() => setNewIcon(ic)} className={`w-9 h-9 rounded-full text-base shrink-0 flex items-center justify-center transition-all ${newIcon === ic ? 'ring-2 ring-green-400 bg-green-50 scale-110' : 'bg-stone-100'}`}>{ic}</button>
+            ))}
+          </div>
+          <div className="flex gap-1.5 mb-3">
+            {TASK_COLORS.map(c => (
+              <button key={c} onClick={() => setNewColor(c)} className={`w-7 h-7 rounded-full ${c} shrink-0 border-2 ${newColor === c ? 'border-green-500 scale-110' : 'border-transparent'} transition-all`} />
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <input value={newLabel} onChange={e => setNewLabel(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTask()} placeholder="ชื่องาน เช่น ตัดแต่งกิ่ง" autoFocus className="flex-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-green-400" />
+            <button onClick={addTask} className="px-4 py-2 bg-green-500 text-white rounded-xl text-sm font-bold active:scale-95">เพิ่ม</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TaskRow({ plot, taskKey, taskLibrary, isDone, assignedIds, workers, onToggle, onToggleWorker, showPlotBadge, photoUrl, onCapturePhoto }) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
+  const def = taskLibrary.find(t => t.id === taskKey) || { icon: '❓', label: 'งานพิเศษ', bg: 'bg-stone-100' };
+  const ids = normalizeAssignment(assignedIds);
+  const isPhotoTask = taskKey === 'photo';
+
+  async function handleRowClick() {
+    if (isPhotoTask && !isDone) {
+      fileInputRef.current?.click();
+      return;
+    }
+    onToggle();
+  }
+
+  async function handleFileSelected(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || !onCapturePhoto) return;
+    setUploading(true);
+    try {
+      await onCapturePhoto(file);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className={`rounded-2xl shadow-sm overflow-hidden ${isDone ? 'bg-green-50' : 'bg-white'}`}>
+      {/* Main row */}
+      <div className="flex items-center gap-2 p-3 cursor-pointer" onClick={handleRowClick}>
+        {showPlotBadge && (
+          <span className="w-7 h-7 rounded-lg bg-green-800 text-white flex items-center justify-center text-xs font-extrabold shrink-0">{plot.id}</span>
+        )}
+        {isPhotoTask && (
+          <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFileSelected} />
+        )}
+        <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 overflow-hidden ${isDone ? 'bg-green-500 text-white' : def.bg}`}>
+          {uploading
+            ? <span className="text-sm animate-pulse">⏳</span>
+            : isDone
+              ? (photoUrl ? <img src={photoUrl} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/> : <span className="text-xl font-bold">✓</span>)
+              : (def.pi ? <PixI n={def.pi} s={40}/> : <span className="text-lg">{def.icon}</span>)}
+        </div>
+        <span className={`flex-1 text-left text-sm font-medium ${isDone ? 'text-green-700 line-through' : 'text-stone-700'}`}>
+          {showPlotBadge ? `${plot.name} • ${def.label}` : def.label}
+        </span>
+
+        {/* Worker badges + picker toggle */}
+        <div className="flex items-center gap-1 shrink-0" onClick={e => { e.stopPropagation(); setPickerOpen(v => !v); }}>
+          <div className="flex -space-x-1.5">
+            {ids.map(id => {
+              const w = workers.find(w => w.id === id);
+              if (!w) return null;
+              return (
+                <div key={id} className={`w-7 h-7 rounded-full flex items-center justify-center overflow-hidden border-2 border-white shrink-0 ${w.color}`}>
+                  {w.avatarImg
+                    ? <img src={w.avatarImg} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    : <span className="text-xs">{w.avatar}</span>}
+                </div>
+              );
+            })}
+          </div>
+          <div className={`w-7 h-7 rounded-full flex items-center justify-center border-2 border-dashed text-sm font-bold transition-all
+            ${pickerOpen ? 'border-green-400 text-green-500 bg-green-50' : 'border-stone-300 text-stone-400'}`}>
+            {pickerOpen ? '✕' : '+'}
+          </div>
+        </div>
+
+        <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${isDone ? 'bg-green-500 border-green-500' : 'border-stone-300'}`}>
+          {isDone && <span className="text-white text-xs font-bold">✓</span>}
+        </div>
+      </div>
+
+      {/* Inline worker picker */}
+      {pickerOpen && (
+        <div className="border-t border-stone-100 bg-stone-50 px-3 py-2.5 flex gap-1.5 flex-wrap">
+          {workers.map(w => {
+            const on = ids.includes(w.id);
+            return (
+              <button key={w.id} onClick={() => onToggleWorker(w.id)}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold active:scale-95 transition-all
+                  ${on ? `${w.color} text-white shadow-sm` : 'bg-white text-stone-600 border border-stone-200'}`}>
+                <div className={`w-4 h-4 rounded-full overflow-hidden flex items-center justify-center shrink-0 ${on ? 'bg-white/20' : w.color}`}>
+                  {w.avatarImg
+                    ? <img src={w.avatarImg} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    : <span style={{ fontSize: 9 }}>{w.avatar}</span>}
+                </div>
+                {w.name}
+                {on && <span className="opacity-80">✓</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlotDetail({ plot, done, assignments, workers, taskLibrary, onToggle, onToggleWorker, onUpdatePlot, onDeletePlot, onBack, canEdit, photos, onCapturePhoto, onEditingChange }) {
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { onEditingChange?.(editing); return () => onEditingChange?.(false); }, [editing]);
+  const tasks = getTasks(plot);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-3">
+        <button onClick={onBack} className="flex items-center gap-1 text-green-800 font-semibold">
+          ← กลับหน้าหลัก
+        </button>
+        {canEdit && (
+          <button onClick={() => setEditing(e => !e)} className={`text-xs font-bold px-3 py-1.5 rounded-full ${editing ? 'bg-green-500 text-white' : 'bg-stone-100 text-stone-600'}`}>
+            {editing ? '✅ เสร็จแล้ว' : '✏️ แก้ไขแปลง'}
+          </button>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl p-4 shadow-md flex flex-col items-center mb-4">
+        <HealthRing value={plot.health} size={100} />
+
+        {editing ? (
+          <div className="w-full mt-3 space-y-3">
+            <EditField label="ชื่อแปลง" value={plot.name} onChange={v => onUpdatePlot(plot.id, { name: v })} autoFocus />
+            <EditField label="พันธุ์" value={plot.variety} onChange={v => onUpdatePlot(plot.id, { variety: v })} />
+            <div className="w-full text-left">
+              <label className="text-xs text-stone-400 font-semibold">สุขภาพแปลง: {plot.health}%</label>
+              <input
+                type="range" min="0" max="100" value={plot.health}
+                onChange={e => onUpdatePlot(plot.id, { health: Number(e.target.value) })}
+                className="w-full accent-green-500"
+              />
+            </div>
+            <Stepper label="จำนวนต้น" value={plot.trees} onChange={v => onUpdatePlot(plot.id, { trees: v })} step={5} />
+            <Stepper label="พื้นที่ (ไร่)" value={plot.area} onChange={v => onUpdatePlot(plot.id, { area: v })} step={5} />
+            <Stepper label="ไม่ได้เข้า (วัน)" value={plot.lastVisit} onChange={v => onUpdatePlot(plot.id, { lastVisit: v })} />
+            <button
+              onClick={() => { if (window.confirm(`ลบ${plot.name}ถาวร? ประวัติงานเก่ายังเก็บไว้ แต่แปลงนี้จะหายจากรายการ`)) onDeletePlot(plot.id); }}
+              className="w-full text-center text-xs font-bold text-red-500 bg-red-50 rounded-xl py-2 active:scale-95"
+            >
+              🗑️ ลบแปลงนี้
+            </button>
+          </div>
+        ) : (
+          <>
+            <InlineEdit value={plot.name} onChange={v => onUpdatePlot(plot.id, { name: v })} textClass="text-xl mt-2 text-stone-800 font-extrabold" onEditingChange={onEditingChange} />
+            <p className="text-stone-500 text-sm mb-3">พันธุ์ <InlineEdit value={plot.variety} onChange={v => onUpdatePlot(plot.id, { variety: v })} textClass="text-stone-500 text-sm" onEditingChange={onEditingChange} /></p>
+            <div className="flex gap-6 text-center">
+              <div>
+                <p className="font-bold text-lg text-stone-800">{plot.trees}</p>
+                <p className="text-xs text-stone-400">ต้น</p>
+              </div>
+              <div>
+                <p className="font-bold text-lg text-stone-800">{plot.area}</p>
+                <p className="text-xs text-stone-400">ไร่</p>
+              </div>
+              <div>
+                <p className={`font-bold text-lg ${plot.lastVisit > 7 ? 'text-orange-600' : 'text-stone-800'}`}>{plot.lastVisit}</p>
+                <p className="text-xs text-stone-400">วันก่อน</p>
+              </div>
+            </div>
+            {plot.lastVisit > 7 && (
+              <div className="mt-3 flex items-center gap-1.5 text-orange-700 text-xs font-semibold bg-orange-50 px-3 py-1.5 rounded-full">
+                ⚠️ ไม่มีคนเข้าแปลงนี้นานแล้ว
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-stone-700 font-extrabold">✅ ภารกิจวันนี้</h3>
+        <p className="text-xs text-stone-400">กด + เพื่อมอบงานคนงาน</p>
+      </div>
+      <div className="space-y-2 pb-2">
+        {tasks.map(key => (
+          <TaskRow
+            key={key}
+            plot={plot}
+            taskKey={key}
+            taskLibrary={taskLibrary}
+            isDone={!!done[`${plot.id}-${key}`]}
+            assignedIds={assignments[`${plot.id}-${key}`]}
+            workers={workers}
+            onToggle={() => onToggle(plot.id, key)}
+            onToggleWorker={wId => onToggleWorker(plot.id, key, wId)}
+            showPlotBadge={false}
+            photoUrl={photos?.[`${plot.id}-${key}`]}
+            onCapturePhoto={file => onCapturePhoto(plot.id, key, file)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function WarehouseView({ warehouse, onUpdate }) {
+  const [tab, setTab]           = useState('medicine');
+  const [showAdd, setShowAdd]   = useState(false);
+  const [expandId, setExpandId] = useState(null);
+  const [editQtyId, setEditQtyId] = useState(null);
+  const [showAddUnit, setShowAddUnit] = useState(false);
+  const [newUnit, setNewUnit]   = useState('');
+  const [form, setForm] = useState({ name:'', qty:'', unit:'', minQty:'', status:'พร้อมใช้', icon:null, photo:null });
+  const nameRef = useRef(null);
+
+  const units    = warehouse.units || DEFAULT_UNITS;
+  const items    = warehouse[tab] || [];
+  const cat      = WAREHOUSE_CATS[tab];
+  const iconSet  = ITEM_ICONS[tab];
+  const lowCount = items.filter(i => i.minQty>0 && i.qty<=i.minQty).length;
+
+  /* ── helpers ── */
+  function patchList(fn) { onUpdate({ ...warehouse, [tab]: fn(items) }); }
+  function patchItem(id, p) { patchList(list => list.map(i => i.id===id ? {...i,...p} : i)); }
+  function adjustQty(id, d) {
+    const cur = items.find(i=>i.id===id)?.qty || 0;
+    patchItem(id, { qty: Math.max(0, cur+d) });
+  }
+  function deleteItem(id) { patchList(list => list.filter(i=>i.id!==id)); setExpandId(null); }
+
+  function addUnit(u) {
+    const t = u.trim();
+    if (!t || units.includes(t)) return;
+    onUpdate({ ...warehouse, units: [...units, t] });
+    setNewUnit(''); setShowAddUnit(false);
+  }
+  function removeUnit(u) { onUpdate({ ...warehouse, units: units.filter(x=>x!==u) }); }
+
+  function resizePhoto(file, onDone) {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = c.height = 200;
+        const s = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 200, 200);
+        onDone(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openAdd() {
+    setForm({ name:'', qty:'', unit: units[0]||'ลิตร', minQty:'', status:'พร้อมใช้', icon:null, photo:null });
+    setShowAdd(true);
+    setTimeout(() => nameRef.current?.focus(), 80);
+  }
+  function addItem() {
+    if (!form.name.trim()) return;
+    patchList(list => [...list, {
+      id: tab.slice(0,3)+Date.now(),
+      name: form.name.trim(),
+      qty: Math.max(0, Number(form.qty)||0),
+      unit: form.unit.trim() || 'หน่วย',
+      minQty: Math.max(0, Number(form.minQty)||0),
+      icon: form.icon, photo: form.photo,
+      ...(tab==='machinery' ? {status:form.status} : {})
+    }]);
+    setShowAdd(false);
+  }
+
+  function stockColor(item) {
+    if (!item.minQty) return 'text-stone-700';
+    if (item.qty===0) return 'text-red-600';
+    if (item.qty<=item.minQty) return 'text-orange-500';
+    return 'text-green-600';
+  }
+  function stockBg(item) {
+    if (!item.minQty || item.qty>item.minQty) return '';
+    return item.qty===0 ? 'bg-red-50' : 'bg-orange-50';
+  }
+
+  /* ── sub-component: item avatar ── */
+  function Avatar({ item, size=36, isLow=false, className='' }) {
+    return (
+      <div className={`rounded-xl flex items-center justify-center overflow-hidden shrink-0 ${isLow?'bg-red-100':'bg-green-50'} ${className}`}
+        style={{width:size,height:size}}>
+        {item.photo
+          ? <img src={item.photo} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}} />
+          : <span style={{fontSize:size*0.5}}>{item.icon || cat.icon}</span>}
+      </div>
+    );
+  }
+
+  /* ── icon/photo section (reused in add sheet & expand row) ── */
+  function IconPicker({ currentIcon, currentPhoto, onIcon, onPhoto, onReset }) {
+    return (
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-12 h-12 rounded-xl bg-green-50 flex items-center justify-center overflow-hidden shrink-0">
+            {currentPhoto
+              ? <img src={currentPhoto} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}} />
+              : <span className="text-2xl">{currentIcon || cat.icon}</span>}
+          </div>
+          <label className="flex-1 flex items-center justify-center gap-1 py-2 bg-sky-50 text-sky-600 rounded-xl text-xs font-semibold cursor-pointer active:scale-95 border border-sky-200">
+            📷 อัปโหลดรูป
+            <input type="file" accept="image/*" className="hidden"
+              onChange={e => e.target.files[0] && resizePhoto(e.target.files[0], onPhoto)} />
+          </label>
+          {(currentPhoto || currentIcon) && (
+            <button onClick={onReset}
+              className="w-9 h-9 rounded-xl bg-stone-100 text-stone-400 flex items-center justify-center text-sm active:scale-95">✕</button>
+          )}
+        </div>
+        <div className="flex gap-1.5 flex-wrap">
+          {iconSet.map(ic => (
+            <button key={ic} onClick={() => onIcon(ic)}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center text-xl active:scale-90
+                ${!currentPhoto && currentIcon===ic ? 'bg-green-500 shadow-sm scale-110' : 'bg-stone-100'}`}>
+              {ic}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  /* ── unit chips row ── */
+  function UnitRow() {
+    return (
+      <div>
+        <div className="flex items-center justify-between mb-1.5">
+          <p className="text-xs text-stone-400 font-semibold">หน่วยที่ใช้บ่อย</p>
+          <button onClick={()=>setShowAddUnit(v=>!v)} className="text-xs text-green-600 font-semibold">+ เพิ่มหน่วย</button>
+        </div>
+        <div className="flex gap-1.5 flex-wrap">
+          {units.map(u => (
+            <div key={u} className="flex items-center gap-0.5">
+              <button onClick={()=>setForm(f=>({...f,unit:u}))}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold active:scale-95
+                  ${form.unit===u ? 'bg-green-500 text-white' : 'bg-stone-100 text-stone-600'}`}>
+                {u}
+              </button>
+              {!DEFAULT_UNITS.includes(u) && (
+                <button onClick={()=>removeUnit(u)} className="text-stone-300 text-xs active:text-red-400 leading-none">✕</button>
+              )}
+            </div>
+          ))}
+        </div>
+        {showAddUnit && (
+          <div className="flex gap-2 mt-2">
+            <input value={newUnit} onChange={e=>setNewUnit(e.target.value)}
+              onKeyDown={e=>e.key==='Enter'&&addUnit(newUnit)}
+              placeholder="เช่น แกลลอน, ถัง, แพ็ค" autoFocus
+              className="flex-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-green-400"/>
+            <button onClick={()=>addUnit(newUnit)}
+              className="px-3 py-2 bg-green-500 text-white rounded-xl text-sm font-bold active:scale-95">เพิ่ม</button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  /* ════════════════════════════════ RENDER ══════════════════════════════ */
+  return (
+    <div className="pb-2">
+
+      {/* Category tabs */}
+      <div className="flex gap-2 mb-3">
+        {Object.entries(WAREHOUSE_CATS).map(([key, c]) => {
+          const low = (warehouse[key]||[]).filter(i=>i.minQty>0&&i.qty<=i.minQty).length;
+          const on  = tab===key;
+          return (
+            <button key={key} onClick={()=>{setTab(key);setExpandId(null);}}
+              className={`flex-1 relative flex flex-col items-center gap-0.5 py-2.5 rounded-2xl text-xs font-bold active:scale-95 transition-all
+                ${on?'bg-green-600 text-white shadow-md':'bg-white text-stone-600 shadow-sm'}`}>
+              <span className="text-xl">{c.icon}</span><span>{c.label}</span>
+              {low>0 && <span className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center text-white ${on?'bg-amber-400':'bg-red-500'}`}>{low}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Summary */}
+      <div className="flex gap-2 mb-3">
+        <div className="flex-1 bg-white rounded-xl p-3 shadow-sm text-center">
+          <p className="font-extrabold text-xl text-stone-800">{items.length}</p>
+          <p className="text-xs text-stone-400">รายการ</p>
+        </div>
+        <div className={`flex-1 rounded-xl p-3 shadow-sm text-center ${lowCount>0?'bg-red-50':'bg-green-50'}`}>
+          <p className={`font-extrabold text-xl ${lowCount>0?'text-red-500':'text-green-500'}`}>{lowCount}</p>
+          <p className={`text-xs ${lowCount>0?'text-red-400':'text-green-400'}`}>{lowCount>0?'ขาดแคลน':'เพียงพอ'}</p>
+        </div>
+        <button onClick={openAdd}
+          className="w-14 bg-green-500 text-white rounded-xl shadow-sm active:scale-90 text-2xl font-bold flex items-center justify-center">+</button>
+      </div>
+
+      {/* Item list */}
+      <div className="space-y-2">
+        {items.length===0
+          ? <div className="bg-white rounded-2xl p-10 text-center text-stone-300 shadow-sm text-sm">{cat.icon}<br/>ยังไม่มีรายการ<br/>กด + เพื่อเพิ่ม</div>
+          : items.map(item => {
+            const isLow  = item.minQty>0 && item.qty<=item.minQty;
+            const isOpen = expandId===item.id;
+            const isEditQ= editQtyId===item.id;
+            return (
+              <div key={item.id} className="bg-white rounded-2xl shadow-sm overflow-hidden">
+
+                {/* Main row */}
+                <div className={`flex items-center gap-2.5 px-3 py-2.5 ${stockBg(item)}`}
+                  onClick={()=>setExpandId(isOpen?null:item.id)}>
+                  <Avatar item={item} size={38} isLow={isLow} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-stone-800 text-sm truncate">{item.name}</p>
+                    {tab==='machinery' && item.status && (
+                      <span className={`text-xs font-semibold ${item.status==='พร้อมใช้'?'text-green-600':item.status==='ซ่อมบำรุง'?'text-orange-500':'text-stone-400'}`}>
+                        {item.status==='พร้อมใช้'?'✅':item.status==='ซ่อมบำรุง'?'🔧':'📦'} {item.status}
+                      </span>
+                    )}
+                    {tab!=='machinery' && isLow && (
+                      <p className="text-xs text-orange-500 font-semibold">⚠️ ขั้นต่ำ {item.minQty} {item.unit}</p>
+                    )}
+                  </div>
+                  {/* Qty controls */}
+                  <div className="flex items-center gap-1 shrink-0" onClick={e=>e.stopPropagation()}>
+                    <button onClick={()=>adjustQty(item.id,-1)}
+                      className="w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold flex items-center justify-center active:scale-90">−</button>
+                    {isEditQ
+                      ? <input type="number" defaultValue={item.qty} autoFocus
+                          onBlur={e=>{patchItem(item.id,{qty:Math.max(0,Number(e.target.value)||0)});setEditQtyId(null);}}
+                          onKeyDown={e=>{if(e.key==='Enter')e.target.blur();}}
+                          className="w-14 text-center font-extrabold text-base border-b-2 border-green-400 outline-none bg-transparent"/>
+                      : <button onClick={()=>setEditQtyId(item.id)} className="w-14 text-center">
+                          <span className={`font-extrabold text-base ${stockColor(item)}`}>{item.qty}</span>
+                          <span className="text-xs text-stone-400 ml-0.5">{item.unit}</span>
+                        </button>}
+                    <button onClick={()=>adjustQty(item.id,1)}
+                      className="w-8 h-8 rounded-full bg-green-100 text-green-700 font-bold flex items-center justify-center active:scale-90">+</button>
+                  </div>
+                  <span className="text-stone-300 text-sm ml-0.5" style={{transition:'transform .2s',display:'inline-block',transform:isOpen?'rotate(180deg)':'none'}}>▾</span>
+                </div>
+
+                {/* Expanded */}
+                {isOpen && (
+                  <div className="border-t border-stone-100 bg-stone-50 px-3 py-3 space-y-3">
+
+                    {/* Icon / photo */}
+                    <div>
+                      <p className="text-xs text-stone-400 font-semibold mb-2">🎨 ไอคอน / รูปภาพ</p>
+                      <IconPicker
+                        currentIcon={item.icon} currentPhoto={item.photo}
+                        onIcon={ic => patchItem(item.id,{icon:ic,photo:null})}
+                        onPhoto={b64 => patchItem(item.id,{photo:b64,icon:null})}
+                        onReset={() => patchItem(item.id,{icon:null,photo:null})}
+                      />
+                    </div>
+
+                    {/* Machinery status */}
+                    {tab==='machinery' && (
+                      <div>
+                        <p className="text-xs text-stone-400 font-semibold mb-1.5">สถานะ</p>
+                        <div className="flex gap-1.5">
+                          {MACH_STATUS.map(s => (
+                            <button key={s} onClick={()=>patchItem(item.id,{status:s})}
+                              className={`flex-1 text-xs py-1.5 rounded-lg font-semibold active:scale-95
+                                ${item.status===s?'bg-green-500 text-white':'bg-white text-stone-600 border border-stone-200'}`}>
+                              {s==='พร้อมใช้'?'✅':s==='ซ่อมบำรุง'?'🔧':'📦'} {s}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between border-t border-stone-200 pt-2">
+                      <span className="text-xs text-stone-400">{item.minQty>0?`ขั้นต่ำ: ${item.minQty} ${item.unit}`:'ไม่ได้ตั้งขั้นต่ำ'}</span>
+                      <button onClick={()=>deleteItem(item.id)}
+                        className="text-xs text-red-400 font-semibold px-3 py-1.5 rounded-lg bg-red-50 active:scale-95">🗑️ ลบ</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        }
+      </div>
+
+      {/* ── Add bottom sheet ── */}
+      {showAdd && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.45)'}} onClick={()=>setShowAdd(false)}>
+          <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
+            <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4"/>
+
+            {/* Header + icon picker */}
+            <h3 className="font-extrabold text-stone-800 mb-3">{cat.icon} เพิ่ม{cat.label}ใหม่</h3>
+            <div className="mb-3">
+              <p className="text-xs text-stone-400 font-semibold mb-2">🎨 ไอคอน / รูปภาพ</p>
+              <IconPicker
+                currentIcon={form.icon} currentPhoto={form.photo}
+                onIcon={ic => setForm(f=>({...f,icon:ic,photo:null}))}
+                onPhoto={b64 => setForm(f=>({...f,photo:b64,icon:null}))}
+                onReset={() => setForm(f=>({...f,icon:null,photo:null}))}
+              />
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs text-stone-400 font-semibold">ชื่อ</label>
+                <input ref={nameRef} value={form.name} placeholder={cat.nameHint}
+                  onChange={e=>setForm(f=>({...f,name:e.target.value}))}
+                  onKeyDown={e=>e.key==='Enter'&&addItem()}
+                  className="w-full mt-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-400"/>
+              </div>
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <label className="text-xs text-stone-400 font-semibold">จำนวน</label>
+                  <input type="number" min="0" value={form.qty}
+                    onChange={e=>setForm(f=>({...f,qty:e.target.value}))}
+                    className="w-full mt-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-400"/>
+                </div>
+                <div className="flex-1">
+                  <label className="text-xs text-stone-400 font-semibold">หน่วย</label>
+                  <input value={form.unit} placeholder="ลิตร / กก. / ชิ้น"
+                    onChange={e=>setForm(f=>({...f,unit:e.target.value}))}
+                    className="w-full mt-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-400"/>
+                </div>
+              </div>
+
+              <UnitRow />
+
+              <div>
+                <label className="text-xs text-stone-400 font-semibold">จำนวนขั้นต่ำ <span className="font-normal opacity-60">(แจ้งเตือนเมื่อต่ำกว่า)</span></label>
+                <input type="number" min="0" value={form.minQty} placeholder="0 = ไม่แจ้งเตือน"
+                  onChange={e=>setForm(f=>({...f,minQty:e.target.value}))}
+                  className="w-full mt-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-400"/>
+              </div>
+
+              {tab==='machinery' && (
+                <div>
+                  <label className="text-xs text-stone-400 font-semibold">สถานะเริ่มต้น</label>
+                  <div className="flex gap-1.5 mt-1">
+                    {MACH_STATUS.map(s=>(
+                      <button key={s} onClick={()=>setForm(f=>({...f,status:s}))}
+                        className={`flex-1 text-xs py-2 rounded-xl font-semibold active:scale-95
+                          ${form.status===s?'bg-green-500 text-white':'bg-stone-100 text-stone-600'}`}>
+                        {s==='พร้อมใช้'?'✅':s==='ซ่อมบำรุง'?'🔧':'📦'} {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <button onClick={addItem}
+                className="w-full py-3 bg-green-500 text-white rounded-xl font-bold text-base active:scale-95">
+                ✅ เพิ่มรายการ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const INITIAL_SALES = {
+  abCount:'', cCount:'', fallCount:'', avgWeight:'',
+  lumpPrice:'', selfPriceAB:'', selfPriceC:'', selfPriceFall:'', laborCost:'',
+};
+
+function SalesView({ salesData, onUpdate }) {
+  const g  = f => salesData[f] ?? '';
+  const u  = f => v => onUpdate({ ...salesData, [f]: v });
+  const N  = v => Number(v) || 0;
+  const fmt = v => { const a = Math.abs(Math.round(v)); return (v<0?'−':'')+a.toLocaleString('th-TH'); };
+
+  /* ── calcs ── */
+  const abKg    = N(g('abCount'))   * N(g('avgWeight'));
+  const cKg     = N(g('cCount'))    * N(g('avgWeight'));
+  const fallKg  = N(g('fallCount')) * N(g('avgWeight'));
+  const totalKg = abKg + cKg + fallKg;
+  const totalCount = N(g('abCount')) + N(g('cCount')) + N(g('fallCount'));
+  const revLump = totalKg * N(g('lumpPrice'));
+  const revSelf = abKg * N(g('selfPriceAB')) + cKg * N(g('selfPriceC')) + fallKg * N(g('selfPriceFall'));
+  const revHire = revSelf - totalKg * N(g('laborCost'));
+  const avgSelf = totalKg > 0 ? revSelf / totalKg : 0;
+
+  const pColor = p => p > 0 ? 'text-green-600' : p < 0 ? 'text-red-500' : 'text-stone-400';
+
+  function NInput({ label, value, onChange, unit }) {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-sm text-stone-600">{label}</span>
+        <div className="flex items-center gap-1.5">
+          <input type="number" value={value} onChange={e => onChange(e.target.value)} placeholder="0"
+            className="w-28 text-right bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:border-green-400" />
+          <span className="text-xs text-stone-400 w-14 shrink-0">{unit}</span>
+        </div>
+      </div>
+    );
+  }
+
+  const methods = [
+    { key:'lump', label:'🤝 เหมาตัด', rev:revLump, risk:'เสี่ยงต่ำ',  rCls:'bg-green-100 text-green-700', bg:'bg-green-50' },
+    { key:'self', label:'✂️ ตัดเอง',  rev:revSelf, risk:'เสี่ยงสูง',  rCls:'bg-red-100 text-red-700',   bg:'bg-amber-50' },
+    { key:'hire', label:'👷 จ้างตัด', rev:revHire, risk:'เสี่ยงกลาง', rCls:'bg-amber-100 text-amber-700', bg:'bg-sky-50' },
+  ];
+  const best = [...methods].sort((a,b) => b.rev - a.rev)[0];
+
+  return (
+    <div className="pb-2 space-y-3">
+
+      {/* ── ปริมาณและคุณภาพ ── */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+        <h3 className="font-extrabold text-stone-800">🍈 ปริมาณและคุณภาพผลผลิต</h3>
+        <NInput label="เกรด A+B (ลูก)"     value={g('abCount')}   onChange={u('abCount')}   unit="ลูก" />
+        <NInput label="เกรด C (ลูก)"       value={g('cCount')}    onChange={u('cCount')}    unit="ลูก" />
+        <NInput label="ตกไซด์ (ลูก)"       value={g('fallCount')} onChange={u('fallCount')} unit="ลูก" />
+        <NInput label="น้ำหนักเฉลี่ย/ลูก" value={g('avgWeight')} onChange={u('avgWeight')} unit="กก./ลูก" />
+        {totalKg > 0 && (
+          <div className="bg-stone-50 rounded-xl p-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <div className="col-span-2 flex justify-between font-bold text-stone-700 border-b border-stone-200 pb-1 mb-0.5">
+              <span>รวม {totalCount.toLocaleString('th-TH')} ลูก</span>
+              <span>{fmt(totalKg)} กก.</span>
+            </div>
+            {abKg>0   && <><span className="text-stone-500">A+B</span><span className="text-right font-semibold">{fmt(abKg)} กก.</span></>}
+            {cKg>0    && <><span className="text-stone-500">C</span><span className="text-right font-semibold">{fmt(cKg)} กก.</span></>}
+            {fallKg>0 && <><span className="text-stone-500">ตกไซด์</span><span className="text-right font-semibold">{fmt(fallKg)} กก.</span></>}
+          </div>
+        )}
+      </div>
+
+      {/* ── ราคา ── */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm space-y-4">
+        <h3 className="font-extrabold text-stone-800">💵 ราคา</h3>
+
+        <div className="space-y-3">
+          <p className="text-xs font-bold text-stone-400 uppercase tracking-wide">🤝 เหมาตัดหน้าสวน</p>
+          <NInput label="ราคาซื้อเหมา" value={g('lumpPrice')} onChange={u('lumpPrice')} unit="บาท/กก." />
+        </div>
+
+        <div className="border-t border-stone-100 pt-3 space-y-3">
+          <p className="text-xs font-bold text-stone-400 uppercase tracking-wide">✂️ ตัดขายเอง / 👷 จ้างตัด</p>
+          <NInput label="ราคา A+B"    value={g('selfPriceAB')}   onChange={u('selfPriceAB')}   unit="บาท/กก." />
+          <NInput label="ราคา C"      value={g('selfPriceC')}    onChange={u('selfPriceC')}    unit="บาท/กก." />
+          <NInput label="ราคาตกไซด์" value={g('selfPriceFall')} onChange={u('selfPriceFall')} unit="บาท/กก." />
+        </div>
+
+        <div className="border-t border-stone-100 pt-3 space-y-3">
+          <p className="text-xs font-bold text-stone-400 uppercase tracking-wide">👷 จ้างตัด — หักค่าแรง</p>
+          <NInput label="ค่าจ้างตัด" value={g('laborCost')} onChange={u('laborCost')} unit="บาท/กก." />
+        </div>
+      </div>
+
+      {/* ── เปรียบเทียบ ── */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm">
+        <h3 className="font-extrabold text-stone-800 mb-3">📊 เปรียบเทียบรายได้</h3>
+        <div className="space-y-3">
+
+          {/* เหมาตัด */}
+          <div className={`rounded-xl p-3 ${revLump>0?'bg-green-50':'bg-stone-50'}`}>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="font-bold text-sm">🤝 เหมาตัดหน้าสวน</span>
+              <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">เสี่ยงต่ำ</span>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs text-stone-500">{fmt(totalKg)} กก. × {N(g('lumpPrice'))||'?'} บาท/กก.</span>
+              <span className={`font-extrabold text-2xl ${pColor(revLump)}`}>{fmt(revLump)} <span className="text-sm font-normal">บาท</span></span>
+            </div>
+          </div>
+
+          {/* ตัดเอง */}
+          <div className={`rounded-xl p-3 ${revSelf>0?'bg-amber-50':'bg-stone-50'}`}>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="font-bold text-sm">✂️ ตัดขายเอง</span>
+              <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-semibold">เสี่ยงสูง</span>
+            </div>
+            {totalKg>0 && revSelf>0 && (
+              <div className="text-xs text-stone-500 space-y-0.5 mb-1.5">
+                {abKg>0   && <div className="flex justify-between"><span>A+B {fmt(abKg)} กก. × {N(g('selfPriceAB'))||'?'} บาท</span><span className="font-semibold text-stone-700">{fmt(abKg*N(g('selfPriceAB')))} บาท</span></div>}
+                {cKg>0    && <div className="flex justify-between"><span>C {fmt(cKg)} กก. × {N(g('selfPriceC'))||'?'} บาท</span><span className="font-semibold text-stone-700">{fmt(cKg*N(g('selfPriceC')))} บาท</span></div>}
+                {fallKg>0 && <div className="flex justify-between"><span>ตก {fmt(fallKg)} กก. × {N(g('selfPriceFall'))||'?'} บาท</span><span className="font-semibold text-stone-700">{fmt(fallKg*N(g('selfPriceFall')))} บาท</span></div>}
+              </div>
+            )}
+            <div className="flex items-baseline justify-between border-t border-amber-100 pt-1.5">
+              <span className="text-xs text-stone-400">เฉลี่ย {fmt(avgSelf)} บาท/กก.</span>
+              <span className={`font-extrabold text-2xl ${pColor(revSelf)}`}>{fmt(revSelf)} <span className="text-sm font-normal">บาท</span></span>
+            </div>
+          </div>
+
+          {/* จ้างตัด */}
+          <div className={`rounded-xl p-3 ${revHire>0?'bg-sky-50':'bg-stone-50'}`}>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="font-bold text-sm">👷 จ้างคนตัด</span>
+              <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-semibold">เสี่ยงกลาง</span>
+            </div>
+            <div className="text-xs text-stone-500 space-y-0.5 mb-1.5">
+              <div className="flex justify-between"><span>รายได้จากการขาย</span><span className="font-semibold text-stone-700">{fmt(revSelf)} บาท</span></div>
+              <div className="flex justify-between"><span>หักค่าจ้างตัด {N(g('laborCost'))||'?'} × {fmt(totalKg)} กก.</span><span className="font-semibold text-red-400">− {fmt(totalKg*N(g('laborCost')))} บาท</span></div>
+            </div>
+            <div className="flex items-baseline justify-between border-t border-sky-100 pt-1.5">
+              <span className="text-xs text-stone-400">สุทธิ</span>
+              <span className={`font-extrabold text-2xl ${pColor(revHire)}`}>{fmt(revHire)} <span className="text-sm font-normal">บาท</span></span>
+            </div>
+          </div>
+
+          {/* Best */}
+          {totalKg>0 && revSelf>0 && (
+            <div className="bg-gradient-to-r from-green-500 to-emerald-500 rounded-xl p-3 text-white text-center">
+              <p className="text-xs opacity-80 mb-0.5">ได้รายได้มากที่สุด</p>
+              <p className="font-extrabold text-lg">🏆 {best.label} — {fmt(best.rev)} บาท</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_DAYS   = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+
+function CalendarView({ calendarNotes, onUpdateNotes }) {
+  const now = new Date();
+  const [year,  setYear]  = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth());
+  const [selDate, setSelDate] = useState(TODAY);
+  const [newNote, setNewNote] = useState('');
+  const inputRef = useRef(null);
+
+  function fmtDate(y, m, d) {
+    return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+  function prevMonth() { if (month===0){setYear(y=>y-1);setMonth(11);}else setMonth(m=>m-1); }
+  function nextMonth() { if (month===11){setYear(y=>y+1);setMonth(0);}else setMonth(m=>m+1); }
+
+  const notes   = calendarNotes[selDate] || [];
+  const daysInM = new Date(year, month+1, 0).getDate();
+  const firstDay= new Date(year, month, 1).getDay();
+  const cells   = [...Array(firstDay).fill(null), ...Array.from({length:daysInM},(_,i)=>i+1)];
+
+  function addNote() {
+    const text = newNote.trim();
+    if (!text) return;
+    onUpdateNotes({ ...calendarNotes, [selDate]: [...notes, { id: String(Date.now()), text, done: false }] });
+    setNewNote('');
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }
+  function toggleNote(id) {
+    onUpdateNotes({ ...calendarNotes, [selDate]: notes.map(n => n.id===id ? {...n,done:!n.done} : n) });
+  }
+  function deleteNote(id) {
+    const updated = notes.filter(n => n.id !== id);
+    const next = { ...calendarNotes };
+    if (updated.length===0) delete next[selDate]; else next[selDate] = updated;
+    onUpdateNotes(next);
+  }
+
+  const selLabel = selDate === TODAY
+    ? 'วันนี้'
+    : new Date(selDate+'T12:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+
+  return (
+    <div className="pb-2">
+      {/* Month navigation */}
+      <div className="flex items-center justify-between mb-3">
+        <button onClick={prevMonth} className="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-stone-600 font-bold text-lg active:scale-90">‹</button>
+        <h2 className="font-extrabold text-stone-800 text-base">{TH_MONTHS[month]} {year+543}</h2>
+        <button onClick={nextMonth} className="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-stone-600 font-bold text-lg active:scale-90">›</button>
+      </div>
+
+      {/* Calendar grid */}
+      <div className="bg-white rounded-2xl shadow-md p-3 mb-3">
+        <div className="grid grid-cols-7 mb-1">
+          {TH_DAYS.map(d => <div key={d} className="text-center text-xs font-bold text-stone-400 py-1">{d}</div>)}
+        </div>
+        <div className="grid grid-cols-7 gap-y-1">
+          {cells.map((day, i) => {
+            if (!day) return <div key={`e-${i}`} />;
+            const ds = fmtDate(year,month,day);
+            const isToday    = ds === TODAY;
+            const isSel      = ds === selDate;
+            const hasNotes   = (calendarNotes[ds]||[]).length > 0;
+            const doneAll    = hasNotes && (calendarNotes[ds]||[]).every(n=>n.done);
+            return (
+              <button key={ds} onClick={() => setSelDate(ds)}
+                className={`relative flex flex-col items-center justify-center h-10 rounded-xl text-sm font-semibold transition-all active:scale-90
+                  ${isSel ? 'bg-green-500 text-white shadow-md' : isToday ? 'bg-amber-100 text-amber-800 font-extrabold' : 'text-stone-700'}`}>
+                {day}
+                {hasNotes && (
+                  <span className={`absolute bottom-1 w-1.5 h-1.5 rounded-full ${isSel ? 'bg-white' : doneAll ? 'bg-green-400' : 'bg-amber-400'}`} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Day detail */}
+      <div className="bg-white rounded-2xl shadow-md p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-extrabold text-stone-800">📅 {selLabel}</h3>
+          <span className="text-xs bg-stone-100 text-stone-500 font-semibold px-2 py-0.5 rounded-full">{notes.length} รายการ</span>
+        </div>
+
+        {notes.length === 0 ? (
+          <p className="text-stone-300 text-sm text-center py-5">ยังไม่มีแผนงาน / บันทึก<br/>กดปุ่ม + เพื่อเพิ่ม</p>
+        ) : (
+          <div className="space-y-2 mb-3">
+            {notes.map(note => (
+              <div key={note.id} className={`flex items-start gap-2.5 p-2.5 rounded-xl ${note.done ? 'bg-green-50' : 'bg-stone-50'}`}>
+                <button onClick={() => toggleNote(note.id)}
+                  className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors
+                    ${note.done ? 'bg-green-500 border-green-500' : 'border-stone-300'}`}>
+                  {note.done && <span className="text-white text-xs font-bold">✓</span>}
+                </button>
+                <span className={`flex-1 text-sm leading-snug ${note.done ? 'text-green-700 line-through' : 'text-stone-700'}`}>{note.text}</span>
+                <button onClick={() => deleteNote(note.id)} className="text-stone-300 text-sm shrink-0 active:text-red-400 px-1">✕</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex gap-2 mt-3">
+          <input
+            ref={inputRef}
+            value={newNote}
+            onChange={e => setNewNote(e.target.value)}
+            onKeyDown={e => e.key==='Enter' && addNote()}
+            placeholder="แผนงาน หรือ บันทึกข้อมูล..."
+            className="flex-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-400"
+          />
+          <button onClick={addNote} className="px-4 py-2 bg-green-500 text-white rounded-xl text-sm font-bold active:scale-95 shrink-0">+</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TeamOverview({ plots, workers, assignments, done, doneCount, totalTasks, onSelectWorker, onAddWorker }) {
+  const pct = totalTasks ? Math.round((doneCount / totalTasks) * 100) : 0;
+  return (
+    <div>
+      <div className="rounded-2xl p-4 mb-4 shadow-md bg-gradient-to-r from-sky-500 to-emerald-500 text-white">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-lg font-extrabold">👥 แผนงานทีมวันนี้</span>
+          <span className="font-bold">{doneCount}/{totalTasks}</span>
+        </div>
+        <div className="w-full bg-emerald-700 rounded-full h-3 overflow-hidden">
+          <div className="bg-white h-3 rounded-full transition-all duration-300" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="text-xs mt-2 text-sky-50">แตะชื่อคนงานเพื่อดูแผนงานรายคน</p>
+      </div>
+
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="text-stone-700 font-extrabold">🧑‍🌾 ทีมงาน ({workers.length} คน)</h2>
+        {onAddWorker && (
+          <button onClick={onAddWorker} className="text-xs font-bold px-3 py-1.5 rounded-full bg-green-500 text-white active:scale-95">+ เพิ่มคนงาน</button>
+        )}
+      </div>
+
+      <div className="space-y-2 pb-2">
+        {workers.map(worker => {
+          const myKeys = getWorkerTaskKeys(worker.id, assignments);
+          const total = myKeys.length;
+          const myDone = myKeys.filter(k => done[k]).length;
+          const wPct = total ? Math.round((myDone / total) * 100) : 0;
+          const curPlotId = getCurrentPlotId(worker.id, assignments, done);
+
+          let status;
+          if (total === 0) {
+            status = 'ยังไม่มีงานมอบหมาย';
+          } else if (!curPlotId) {
+            status = 'ทำงานครบแล้ววันนี้ 🎉';
+          } else {
+            status = `📍 กำลังทำที่ ${plots.find(p => p.id === curPlotId).name}`;
+          }
+
+          return (
+            <button key={worker.id} onClick={() => onSelectWorker(worker.id)} className="w-full bg-white rounded-2xl p-3 shadow-md flex items-center gap-3 active:scale-95 transition-transform">
+              <HealthRing value={wPct} size={56} icon={worker.avatar} avatarImg={worker.avatarImg} />
+              <div className="flex-1 text-left">
+                <p className="font-extrabold text-stone-800">{worker.name}</p>
+                <p className="text-xs text-stone-500">{status}</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="font-bold text-stone-700 text-sm">{myDone}/{total}</p>
+                <p className="text-xs text-stone-400">งาน</p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function WorkerDetail({ worker, plots, workers, assignments, done, taskLibrary, onToggle, onToggleWorker, onUpdateWorker, onDeleteWorker, onBack, canEdit, isOwner, photos, onCapturePhoto, onEditingChange }) {
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { onEditingChange?.(editing); return () => onEditingChange?.(false); }, [editing]);
+  const [uploading, setUploading] = useState(false);
+  const myKeys = getWorkerTaskKeys(worker.id, assignments);
+
+  function handleAvatarUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploading(true);
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 120; canvas.height = 120;
+        const ctx = canvas.getContext('2d');
+        const s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 120, 120);
+        onUpdateWorker(worker.id, { avatarImg: canvas.toDataURL('image/jpeg', 0.82) });
+        setUploading(false);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  const total = myKeys.length;
+  const myDone = myKeys.filter(k => done[k]).length;
+  const pct = total ? Math.round((myDone / total) * 100) : 0;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-3">
+        <button onClick={onBack} className="flex items-center gap-1 text-green-800 font-semibold">
+          ← กลับทีมงาน
+        </button>
+        {canEdit && (
+          <button onClick={() => setEditing(e => !e)} className={`text-xs font-bold px-3 py-1.5 rounded-full ${editing ? 'bg-green-500 text-white' : 'bg-stone-100 text-stone-600'}`}>
+            {editing ? '✅ เสร็จแล้ว' : '✏️ แก้ไขข้อมูล'}
+          </button>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl p-4 shadow-md flex flex-col items-center mb-4">
+        <HealthRing value={pct} size={100} icon={worker.avatar} avatarImg={worker.avatarImg} />
+
+        {editing ? (
+          <div className="w-full mt-3 space-y-3">
+            <EditField label="ชื่อ" value={worker.name} onChange={v => onUpdateWorker(worker.id, { name: v })} autoFocus />
+            <EditField label="บทบาท / พื้นที่รับผิดชอบ" value={worker.role} onChange={v => onUpdateWorker(worker.id, { role: v })} />
+            <div className="w-full text-left">
+              <p className="text-xs text-stone-400 font-semibold mb-2">รูปโปรไฟล์</p>
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-full overflow-hidden bg-stone-100 flex items-center justify-center shrink-0">
+                  {worker.avatarImg
+                    ? <img src={worker.avatarImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    : <span className="text-3xl">{worker.avatar}</span>}
+                </div>
+                <label className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer active:scale-95 border ${uploading ? 'bg-stone-50 text-stone-400 border-stone-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
+                  {uploading ? '⏳ กำลังอัปโหลด...' : '📷 อัปโหลดรูป'}
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploading} />
+                </label>
+                {worker.avatarImg && (
+                  <button onClick={() => onUpdateWorker(worker.id, { avatarImg: null })} className="w-9 h-9 rounded-xl bg-red-50 text-red-400 flex items-center justify-center font-bold active:scale-95">✕</button>
+                )}
+              </div>
+            </div>
+            <div className="w-full text-left">
+              <p className="text-xs text-stone-400 font-semibold mb-1.5">หรือเลือก emoji</p>
+              <div className="flex gap-2 flex-wrap">
+                {AVATAR_OPTIONS.map(a => (
+                  <button key={a} onClick={() => onUpdateWorker(worker.id, { avatar: a, avatarImg: null })} className={`w-10 h-10 rounded-full flex items-center justify-center text-lg ${!worker.avatarImg && worker.avatar === a ? 'ring-2 ring-green-500 bg-green-50' : 'bg-stone-100'}`}>
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="w-full text-left">
+              <p className="text-xs text-stone-400 font-semibold mb-1.5">เลือกสีประจำตัว</p>
+              <div className="flex gap-2 flex-wrap">
+                {COLOR_OPTIONS.map(c => (
+                  <button key={c} onClick={() => onUpdateWorker(worker.id, { color: c })} className={`w-9 h-9 rounded-full ${c} flex items-center justify-center text-white font-bold ${worker.color === c ? 'ring-2 ring-offset-2 ring-stone-400' : ''}`}>
+                    {worker.color === c && '✓'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {isOwner && (
+              <button
+                onClick={() => { if (window.confirm(`ลบ ${worker.name} ถาวร? คนงานนี้จะ login ไม่ได้อีก แต่ประวัติงานเก่ายังเก็บไว้`)) onDeleteWorker(worker.id); }}
+                className="w-full text-center text-xs font-bold text-red-500 bg-red-50 rounded-xl py-2 active:scale-95"
+              >
+                🗑️ ลบคนงานนี้
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <InlineEdit value={worker.name} onChange={v => onUpdateWorker(worker.id, { name: v })} textClass="text-xl mt-2 text-stone-800 font-extrabold" onEditingChange={onEditingChange} />
+            <InlineEdit value={worker.role} onChange={v => onUpdateWorker(worker.id, { role: v })} textClass="text-stone-500 text-sm" onEditingChange={onEditingChange} />
+            <p className="text-stone-600 text-sm mt-1 font-semibold">{myDone}/{total} งานวันนี้</p>
+          </>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-stone-700 font-extrabold">📋 แผนงานวันนี้</h3>
+        <p className="text-xs text-stone-400">แตะไอคอนกลมเพื่อสลับคนทำ</p>
+      </div>
+
+      {total === 0 ? (
+        <div className="bg-white rounded-2xl p-6 text-center text-stone-400 shadow-sm">ยังไม่มีงานมอบหมายวันนี้ 🌴</div>
+      ) : (
+        <div className="space-y-2 pb-2">
+          {myKeys.map(k => {
+            const [plotId, taskKey] = k.split('-');
+            const plot = plots.find(p => p.id === plotId);
+            return (
+              <TaskRow
+                key={k}
+                plot={plot}
+                taskKey={taskKey}
+                taskLibrary={taskLibrary}
+                isDone={!!done[k]}
+                assignedIds={assignments[k]}
+                workers={workers}
+                onToggle={() => onToggle(plotId, taskKey)}
+                onToggleWorker={wId => onToggleWorker(plotId, taskKey, wId)}
+                showPlotBadge={true}
+                photoUrl={photos?.[k]}
+                onCapturePhoto={file => onCapturePhoto(plotId, taskKey, file)}
+              />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const AUTH_TOKEN_KEY = 'tharnthip_token';
+
+async function apiFetch(path, opts = {}) {
+  const token = localStorage.getItem(AUTH_TOKEN_KEY);
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const resp = await fetch(path, { ...opts, headers });
+  let body = null;
+  try { body = await resp.json(); } catch (e) {}
+  if (!resp.ok) {
+    if (resp.status === 401) localStorage.removeItem(AUTH_TOKEN_KEY);
+    const err = new Error(body?.error || `HTTP ${resp.status}`);
+    err.status = resp.status;
+    throw err;
+  }
+  return body;
+}
+
+function PinDots({ count, max = 4 }) {
+  return (
+    <div style={{display:'flex',justifyContent:'center',gap:'12px',margin:'16px 0'}}>
+      {Array.from({ length: max }).map((_, i) => (
+        <span key={i} style={{
+          width:'18px',height:'18px',borderRadius:'50%',border:'3px solid #35302a',
+          background: count > i ? '#1e3a5c' : 'transparent', display:'inline-block',
+        }}/>
+      ))}
+    </div>
+  );
+}
+
+function PinPad({ onDigit, onBackspace, onCancel, busy }) {
+  const keyStyle = {
+    background:'#f0e4cc', border:'2px solid #35302a', boxShadow:'2px 2px 0 #35302a',
+    padding:'16px 0', fontFamily:"'TA 8 BIT', monospace", fontSize:'24px', borderRadius:'0',
+  };
+  return (
+    <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'8px',marginBottom:'12px'}}>
+      {['1','2','3','4','5','6','7','8','9'].map(d => (
+        <button key={d} disabled={busy} onClick={() => onDigit(d)} className="active:scale-95" style={keyStyle}>{d}</button>
+      ))}
+      <button onClick={onCancel} className="active:scale-95" style={{...keyStyle,background:'#f0e4cc',fontFamily:"'TA 8 BIT',sans-serif",fontSize:'15px',fontWeight:700}}>กลับ</button>
+      <button disabled={busy} onClick={() => onDigit('0')} className="active:scale-95" style={keyStyle}>0</button>
+      <button disabled={busy} onClick={onBackspace} className="active:scale-95" style={{...keyStyle,background:'#c4a87a',fontSize:'20px'}}>⌫</button>
+    </div>
+  );
+}
+
+function LoginScreen({ onLoggedIn }) {
+  const [users, setUsers] = useState([]);
+  const [loadErr, setLoadErr] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  // when the server says this account must set a fresh PIN before entering
+  const [forceChange, setForceChange] = useState(null);
+  const [newPinFirst, setNewPinFirst] = useState('');
+  const [newPinBuf, setNewPinBuf] = useState('');
+  const [confirmStage, setConfirmStage] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/users-public').then(r => r.json()).then(setUsers)
+      .catch(() => setLoadErr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ตรวจสอบว่า server รันอยู่หรือไม่'));
+  }, []);
+
+  function resetAll() {
+    setSelected(null); setPin(''); setError(''); setForceChange(null);
+    setNewPinFirst(''); setNewPinBuf(''); setConfirmStage(false);
+  }
+
+  async function submitLogin(pinValue) {
+    setBusy(true); setError('');
+    try {
+      const resp = await fetch('/api/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: selected.id, pin: pinValue }),
+      });
+      const body = await resp.json();
+      if (!resp.ok) throw new Error(body.error || 'เข้าสู่ระบบไม่สำเร็จ');
+      localStorage.setItem(AUTH_TOKEN_KEY, body.token);
+      if (body.user.mustChangePin) {
+        setForceChange({ oldPin: pinValue });
+        setPin('');
+      } else {
+        onLoggedIn(body.user);
+      }
+    } catch (e) {
+      setError(e.message);
+      setPin('');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitNewPin(finalPin) {
+    setBusy(true); setError('');
+    try {
+      await apiFetch('/api/change-pin', { method: 'POST', body: JSON.stringify({ oldPin: forceChange.oldPin, newPin: finalPin }) });
+      onLoggedIn({ id: selected.id, name: selected.name, role: selected.role, mustChangePin: false });
+    } catch (e) {
+      setError(e.message);
+      setNewPinFirst(''); setNewPinBuf(''); setConfirmStage(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function pressDigit(d) {
+    if (busy) return;
+    if (forceChange) {
+      const next = (newPinBuf + d).slice(0, 4);
+      setNewPinBuf(next);
+      if (next.length === 4) {
+        if (!confirmStage) {
+          setNewPinFirst(next);
+          setNewPinBuf('');
+          setConfirmStage(true);
+        } else if (next === newPinFirst) {
+          submitNewPin(next);
+        } else {
+          setError('PIN ไม่ตรงกัน ลองใหม่');
+          setNewPinFirst(''); setNewPinBuf(''); setConfirmStage(false);
+        }
+      }
+      return;
+    }
+    const next = (pin + d).slice(0, 4);
+    setPin(next);
+    if (next.length === 4) submitLogin(next);
+  }
+
+  const dotsValue = forceChange ? newPinBuf : pin;
+  const title = forceChange
+    ? (confirmStage ? 'ยืนยัน PIN ใหม่อีกครั้ง' : 'ตั้ง PIN ใหม่ (4 หลัก)')
+    : selected ? `PIN ของ ${selected.name}` : '';
+
+  return (
+    <div className="h-screen w-full poke-outer flex items-center justify-center">
+      <div style={{background:'#f0e4cc',border:'4px solid #35302a',boxShadow:'6px 6px 0 #35302a',padding:'28px 24px',width:'320px',textAlign:'center'}}>
+        <div style={{fontFamily:"'TA 8 BIT', monospace",fontSize:'12px',color:'#35302a',marginBottom:'18px',letterSpacing:'1px'}}>
+          🌳 THARNTHIP FARM
+        </div>
+
+        {loadErr && <p style={{color:'#4a3f35',fontSize:'14px',fontFamily:'TA 8 BIT',fontWeight:700}}>{loadErr}</p>}
+
+        {!selected ? (
+          <>
+            <div style={{fontFamily:'TA 8 BIT',fontSize:'16px',color:'#1e3a5c',marginBottom:'14px',fontWeight:700}}>เลือกผู้ใช้งาน</div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'10px'}}>
+              {users.map(u => (
+                <button key={u.id} onClick={() => setSelected(u)} className="active:scale-95"
+                  style={{background:'#f0e4cc',border:'3px solid #35302a',boxShadow:'3px 3px 0 #35302a',padding:'10px 4px',cursor:'pointer',borderRadius:'0'}}>
+                  <div style={{fontSize:'28px'}}>{u.role === 'owner' ? '👑' : '🧑‍🌾'}</div>
+                  <div style={{fontFamily:'TA 8 BIT',fontSize:'14px',fontWeight:700,marginTop:'4px',color:'#35302a'}}>{u.name}</div>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{fontFamily:'TA 8 BIT',fontSize:'16px',color:'#1e3a5c',marginBottom:'4px',fontWeight:700}}>{title}</div>
+            <PinDots count={dotsValue.length} />
+            {error && <div style={{color:'#4a3f35',fontSize:'14px',fontFamily:'TA 8 BIT',fontWeight:700,marginBottom:'8px'}}>{error}</div>}
+            <PinPad busy={busy} onDigit={pressDigit}
+              onBackspace={() => (forceChange ? setNewPinBuf(p => p.slice(0, -1)) : setPin(p => p.slice(0, -1)))}
+              onCancel={resetAll} />
+            {busy && <div style={{fontFamily:'TA 8 BIT',fontSize:'14px',color:'#1e3a5c'}}>กำลังตรวจสอบ...</div>}
+            {!forceChange && <p style={{fontFamily:'TA 8 BIT',fontSize:'13px',color:'#7a6e5e',marginTop:'4px'}}>PIN เริ่มต้น: เจ้าของสวน 0000 / คนงาน 1234</p>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProfilePanel({ user, onClose, onLogout, onOpenReports }) {
+  const [oldPin, setOldPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submitChangePin() {
+    setMsg('');
+    if (newPin.length < 4) { setMsg('PIN ต้องมีอย่างน้อย 4 หลัก'); return; }
+    if (newPin !== confirmPin) { setMsg('PIN ใหม่ไม่ตรงกัน'); return; }
+    setBusy(true);
+    try {
+      await apiFetch('/api/change-pin', { method: 'POST', body: JSON.stringify({ oldPin, newPin }) });
+      setMsg('✅ เปลี่ยน PIN สำเร็จ');
+      setOldPin(''); setNewPin(''); setConfirmPin('');
+    } catch (e) {
+      setMsg(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.4)'}} onClick={onClose}>
+      <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl max-h-[80vh] flex flex-col overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4" />
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center text-3xl">{user.role === 'owner' ? '👑' : '🧑‍🌾'}</div>
+          <div>
+            <p className="font-extrabold text-stone-800 text-lg">{user.name}</p>
+            <p className="text-xs text-stone-400 font-semibold">{user.role === 'owner' ? 'เจ้าของสวน' : 'คนงาน'}</p>
+          </div>
+        </div>
+
+        {user.role === 'owner' && (
+          <button onClick={onOpenReports} className="w-full mb-4 rounded-2xl p-3 font-bold text-white bg-gradient-to-r from-sky-500 to-emerald-500 active:scale-95">
+            📊 ดูรายงานสวน
+          </button>
+        )}
+
+        <h3 className="font-extrabold text-stone-700 text-sm mb-2">🔑 เปลี่ยน PIN</h3>
+        <div className="space-y-2 mb-3">
+          <input type="password" inputMode="numeric" maxLength={6} placeholder="PIN เดิม" value={oldPin}
+            onChange={e => setOldPin(e.target.value.replace(/\D/g, ''))}
+            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+          <input type="password" inputMode="numeric" maxLength={6} placeholder="PIN ใหม่ (4-6 หลัก)" value={newPin}
+            onChange={e => setNewPin(e.target.value.replace(/\D/g, ''))}
+            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+          <input type="password" inputMode="numeric" maxLength={6} placeholder="ยืนยัน PIN ใหม่" value={confirmPin}
+            onChange={e => setConfirmPin(e.target.value.replace(/\D/g, ''))}
+            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        {msg && <p className="text-xs font-semibold text-center mb-2" style={{ color: msg.startsWith('✅') ? '#f0b800' : '#4a3f35' }}>{msg}</p>}
+        <button onClick={submitChangePin} disabled={busy} className="w-full mb-4 rounded-2xl p-3 font-bold text-white bg-blue-500 active:scale-95 disabled:opacity-50">
+          {busy ? 'กำลังบันทึก...' : 'บันทึก PIN ใหม่'}
+        </button>
+
+        <button onClick={onLogout} className="w-full rounded-2xl p-3 font-bold text-red-600 bg-red-50 active:scale-95">
+          🚪 ออกจากระบบ
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function NotificationsPanel({ notifications, onClose }) {
+  const sevIcon = { danger: '🔴', warning: '🟡', info: 'ℹ️' };
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.4)'}} onClick={onClose}>
+      <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl max-h-[80vh] flex flex-col overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4" />
+        <h3 className="font-extrabold text-stone-800 text-base mb-3">🔔 แจ้งเตือน ({notifications.length})</h3>
+        {notifications.length === 0 ? (
+          <p className="text-sm text-stone-400 text-center py-8">ไม่มีแจ้งเตือนตอนนี้ 🎉</p>
+        ) : (
+          <div className="space-y-2">
+            {notifications.map((n, i) => (
+              <div key={i} className="flex items-start gap-2 bg-stone-50 rounded-xl p-3">
+                <span>{sevIcon[n.severity] || 'ℹ️'}</span>
+                <p className="text-sm text-stone-700 font-semibold flex-1">{n.message}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ReportsPanel({ summary, onClose }) {
+  if (!summary) return null;
+  const ranked = [...summary.byWorker].sort((a, b) => b.points - a.points);
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.4)'}} onClick={onClose}>
+      <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl max-h-[80vh] flex flex-col overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4" />
+        <h3 className="font-extrabold text-stone-800 text-base mb-3">📊 รายงานสวน</h3>
+
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          <div className="bg-sky-50 rounded-2xl p-3 text-center">
+            <p className="text-2xl font-extrabold text-sky-600">{summary.doneTasks}/{summary.totalTasks}</p>
+            <p className="text-xs text-stone-500 font-semibold">งานเสร็จวันนี้</p>
+          </div>
+          <div className="bg-emerald-50 rounded-2xl p-3 text-center">
+            <p className="text-2xl font-extrabold text-emerald-600">{summary.avgHealth}%</p>
+            <p className="text-xs text-stone-500 font-semibold">สุขภาพเฉลี่ย</p>
+          </div>
+          <div className="bg-red-50 rounded-2xl p-3 text-center col-span-2">
+            <p className="text-2xl font-extrabold text-red-600">{summary.plotsNeedingAttention}</p>
+            <p className="text-xs text-stone-500 font-semibold">แปลงสุขภาพต่ำ (&lt;50%)</p>
+          </div>
+        </div>
+
+        <h4 className="font-extrabold text-stone-700 text-sm mb-2">🏆 อันดับคนงาน</h4>
+        <div className="space-y-1.5">
+          {ranked.map((w, i) => (
+            <div key={w.workerId} className="flex items-center justify-between bg-stone-50 rounded-xl px-3 py-2">
+              <span className="text-sm font-bold text-stone-700">{i + 1}. {w.name}</span>
+              <span className="text-sm text-stone-500">{w.tasksDone} งาน · <span className="font-bold text-amber-600">{w.points} ⭐</span></span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AddPlotModal({ onSubmit, onClose }) {
+  const [name, setName] = useState('');
+  const [variety, setVariety] = useState('');
+  const [trees, setTrees] = useState('');
+  const [area, setArea] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit() {
+    if (!name.trim()) { setError('ต้องใส่ชื่อแปลง'); return; }
+    setBusy(true); setError('');
+    try {
+      await onSubmit({ name: name.trim(), variety: variety.trim(), trees: Number(trees) || 0, area: Number(area) || 0 });
+      onClose();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.4)'}} onClick={onClose}>
+      <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4" />
+        <h3 className="font-extrabold text-stone-800 text-base mb-3">🗺️ เพิ่มแปลงใหม่</h3>
+        <div className="space-y-2 mb-3">
+          <input autoFocus placeholder="ชื่อแปลง เช่น แปลง I" value={name} onChange={e => setName(e.target.value)}
+            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+          <input placeholder="พันธุ์ เช่น หมอนทอง" value={variety} onChange={e => setVariety(e.target.value)}
+            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+          <div className="flex gap-2">
+            <input type="number" min="0" placeholder="จำนวนต้น" value={trees} onChange={e => setTrees(e.target.value)}
+              className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+            <input type="number" min="0" placeholder="พื้นที่ (ไร่)" value={area} onChange={e => setArea(e.target.value)}
+              className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        {error && <p className="text-xs font-semibold text-red-600 text-center mb-2">{error}</p>}
+        <button onClick={submit} disabled={busy} className="w-full rounded-2xl p-3 font-bold text-white bg-green-600 active:scale-95 disabled:opacity-50">
+          {busy ? 'กำลังเพิ่ม...' : '+ เพิ่มแปลง'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AddWorkerModal({ onSubmit, onClose }) {
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('');
+  const [avatar, setAvatar] = useState(AVATAR_OPTIONS[0]);
+  const [color, setColor] = useState(COLOR_OPTIONS[0]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit() {
+    if (!name.trim()) { setError('ต้องใส่ชื่อคนงาน'); return; }
+    setBusy(true); setError('');
+    try {
+      await onSubmit({ name: name.trim(), role: role.trim(), avatar, color });
+      onClose();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.4)'}} onClick={onClose}>
+      <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl max-h-[85vh] flex flex-col overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4" />
+        <h3 className="font-extrabold text-stone-800 text-base mb-3">🧑‍🌾 เพิ่มคนงานใหม่</h3>
+        <div className="space-y-2 mb-3">
+          <input autoFocus placeholder="ชื่อคนงาน" value={name} onChange={e => setName(e.target.value)}
+            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+          <input placeholder="บทบาท / พื้นที่รับผิดชอบ" value={role} onChange={e => setRole(e.target.value)}
+            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div className="w-full text-left mb-3">
+          <p className="text-xs text-stone-400 font-semibold mb-1.5">เลือก avatar</p>
+          <div className="flex gap-2 flex-wrap">
+            {AVATAR_OPTIONS.map(a => (
+              <button key={a} onClick={() => setAvatar(a)} className={`w-10 h-10 rounded-full flex items-center justify-center text-lg ${avatar === a ? 'ring-2 ring-green-500 bg-green-50' : 'bg-stone-100'}`}>{a}</button>
+            ))}
+          </div>
+        </div>
+        <div className="w-full text-left mb-3">
+          <p className="text-xs text-stone-400 font-semibold mb-1.5">เลือกสีประจำตัว</p>
+          <div className="flex gap-2 flex-wrap">
+            {COLOR_OPTIONS.map(c => (
+              <button key={c} onClick={() => setColor(c)} className={`w-9 h-9 rounded-full ${c} flex items-center justify-center text-white font-bold ${color === c ? 'ring-2 ring-offset-2 ring-stone-400' : ''}`}>{color === c && '✓'}</button>
+            ))}
+          </div>
+        </div>
+        {error && <p className="text-xs font-semibold text-red-600 text-center mb-2">{error}</p>}
+        <button onClick={submit} disabled={busy} className="w-full rounded-2xl p-3 font-bold text-white bg-green-600 active:scale-95 disabled:opacity-50">
+          {busy ? 'กำลังเพิ่ม...' : '+ เพิ่มคนงาน'}
+        </button>
+        <p className="text-xs text-stone-400 text-center mt-2">PIN เริ่มต้นของคนงานใหม่: 1234 (ต้องเปลี่ยนตอน login ครั้งแรก)</p>
+      </div>
+    </div>
+  );
+}
+
+const STORAGE_KEY = 'tharnthip_farm_v1';
+
+function DurianFarmApp() {
+  const [view, setView] = useState('overview');
+  const [selectedId, setSelectedId] = useState(null);
+  const [selectedWorkerId, setSelectedWorkerId] = useState(null);
+
+  // -- server-backed state: shared across every phone in the LAN, source of truth is the API --
+  const [plots, setPlots] = useState([]);
+  const [workers, setWorkers] = useState([]);
+  const [assignments, setAssignments] = useState({});
+  const [done, setDone] = useState({});
+  const [points, setPoints] = useState({});
+  const [photos, setPhotos] = useState({});
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [loadError, setLoadError] = useState('');
+
+  // -- local-only state: not yet wired to a backend (see CLAUDE.md follow-ups) --
+  const [taskLibrary, setTaskLibrary] = useState(INITIAL_TASK_LIBRARY);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [calendarNotes, setCalendarNotes] = useState({});
+  const [warehouse, setWarehouse] = useState(INITIAL_WAREHOUSE);
+  const [salesData, setSalesData] = useState(INITIAL_SALES);
+  const [localDataLoaded, setLocalDataLoaded] = useState(false);
+
+  const [toast, setToast] = useState(null);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showReports, setShowReports] = useState(false);
+  const [showAddPlot, setShowAddPlot] = useState(false);
+  const [showAddWorker, setShowAddWorker] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [reportSummary, setReportSummary] = useState(null);
+  const [installPromptEvent, setInstallPromptEvent] = useState(null);
+  const [isAppInstalled, setIsAppInstalled] = useState(false);
+  const [showIOSInstallHelp, setShowIOSInstallHelp] = useState(false);
+  const [showAndroidInstallHelp, setShowAndroidInstallHelp] = useState(false);
+  const plotPatchTimers = useRef({});
+  const workerPatchTimers = useRef({});
+
+  function flashError(msg) {
+    setToast(`⚠️ ${msg}`);
+    setTimeout(() => setToast(null), 2200);
+  }
+
+  async function loadServerState() {
+    try {
+      const data = await apiFetch('/api/state');
+      setPlots(data.plots);
+      setWorkers(data.workers);
+      setAssignments(data.assignments);
+      setDone(data.done);
+      setPoints(data.points);
+      setPhotos(data.photos || {});
+      setCurrentUser(data.me);
+      setTaskLibrary([...INITIAL_TASK_LIBRARY, ...(data.taskDefs || [])]);
+    } catch (e) {
+      if (e.status !== 401) setLoadError(e.message);
+    } finally {
+      setAuthChecked(true);
+    }
+  }
+
+  /* ตรวจสอบ session ตอนเปิดแอป — ถ้ามี token จะโหลดข้อมูลสวนจาก server ทันที */
+  useEffect(() => {
+    if (localStorage.getItem(AUTH_TOKEN_KEY)) {
+      loadServerState();
+    } else {
+      setAuthChecked(true);
+    }
+  }, []);
+
+  /* sync กับคนอื่น — ดึงข้อมูลสวนใหม่เป็นระยะ ทุกคนที่เปิดแอปพร้อมกันจะเห็นงาน/แต้ม/
+     มอบหมายงานที่คนอื่นเพิ่งกดอัปเดตโดยไม่ต้องรีเฟรชเอง พักการดึงไว้ตอนกำลังพิมพ์แก้ไข
+     ชื่อ/พันธุ์ (EditField ผูกตรงกับ prop — ถ้าข้อมูลใหม่มาทับตอนพิมพ์อยู่จะรบกวนได้)
+     ไม่พักตาม document.visibilityState — เจอจริงว่าค่านี้รายงาน 'hidden' ผิดๆ ได้ในบาง
+     บริบท (เบราว์เซอร์มือถือ/PWA บางตัว) ถ้าพักตามนั้นเสี่ยง sync หยุดทำงานเงียบๆทั้งที่
+     คนยังเปิดแอปอยู่ — ยอมเสีย request เพิ่มเล็กน้อยตอนพักจอแลกความน่าเชื่อถือ */
+  const editingGuardRef = useRef(false);
+
+  async function pollServerState() {
+    if (editingGuardRef.current) return;
+    try {
+      const data = await apiFetch('/api/state');
+      setPlots(data.plots);
+      setWorkers(data.workers);
+      setAssignments(data.assignments);
+      setDone(data.done);
+      setPoints(data.points);
+      setPhotos(data.photos || {});
+      setTaskLibrary([...INITIAL_TASK_LIBRARY, ...(data.taskDefs || [])]);
+    } catch (e) {
+      if (e.status === 401) {
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        setCurrentUser(null);
+      }
+      // เงียบไว้ — รอบถัดไปลองใหม่เอง ไม่รบกวนหน้าจอด้วย error ระหว่าง sync เบื้องหลัง
+    }
+  }
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const id = setInterval(pollServerState, 6000);
+    const onVisible = () => { if (document.visibilityState === 'visible') pollServerState(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [currentUser]);
+
+  async function loadLocalData() {
+    try {
+      const d = await apiFetch('/api/local-data');
+      if (d.calendarNotes) setCalendarNotes(d.calendarNotes);
+      if (d.warehouse)     setWarehouse(d.warehouse);
+      if (d.salesData && typeof d.salesData.abCount !== 'undefined') setSalesData(d.salesData);
+    } catch (e) {
+      console.warn('โหลด local-data ไม่สำเร็จ:', e);
+    }
+    setLocalDataLoaded(true);
+  }
+
+  useEffect(() => {
+    if (!localDataLoaded) return;
+    const t = setTimeout(() => {
+      apiFetch('/api/local-data', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ calendarNotes, warehouse, salesData }),
+      }).catch(e => console.warn('บันทึก local-data ไม่สำเร็จ:', e));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [calendarNotes, warehouse, salesData, localDataLoaded]);
+
+  function handleLoggedIn(user) {
+    setCurrentUser(user);
+    loadServerState();
+    loadLocalData();
+  }
+
+  function handleLogout() {
+    apiFetch('/api/logout', { method: 'POST' }).catch(() => {});
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    setCurrentUser(null);
+    setShowProfile(false);
+    setPlots([]); setWorkers([]); setAssignments({}); setDone({}); setPoints({}); setPhotos({});
+  }
+
+  /* ปุ่ม "ติดตั้งแอป" บน header — Android/Chrome ใช้ beforeinstallprompt ของเบราว์เซอร์
+     ได้ตรงๆ แต่ iOS Safari ไม่มี API นี้เลย (Apple ไม่อนุญาตให้ JS สั่งติดตั้งเอง) ต้อง
+     สอนผู้ใช้กดปุ่มแชร์ → "เพิ่มไปยังหน้าจอโฮม" เอง */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+  useEffect(() => {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    setIsAppInstalled(!!standalone);
+
+    function onBeforeInstall(e) {
+      e.preventDefault();
+      setInstallPromptEvent(e);
+    }
+    function onInstalled() {
+      setIsAppInstalled(true);
+      setInstallPromptEvent(null);
+      setToast('📲 ติดตั้งแอปสำเร็จ!');
+      setTimeout(() => setToast(null), 2000);
+    }
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  async function handleInstallClick() {
+    if (installPromptEvent) {
+      installPromptEvent.prompt();
+      const { outcome } = await installPromptEvent.userChoice;
+      if (outcome === 'accepted') setInstallPromptEvent(null);
+    } else if (isIOS) {
+      setShowIOSInstallHelp(true);
+    } else {
+      /* Chrome's one-tap install prompt (beforeinstallprompt) requires a
+         secure context — HTTPS, or localhost. A LAN deployment reached via
+         plain http://<ip>:port (the normal way workers' phones reach this
+         server) never qualifies, so the prompt silently never fires here —
+         that's not a missing/wrong browser, just a security rule. The
+         manual "Add to Home screen" in Chrome's own menu still works
+         without it, so guide them there instead of blaming the browser. */
+      setShowAndroidInstallHelp(true);
+    }
+  }
+
+  async function openNotifications() {
+    setShowNotifications(true);
+    try { setNotifications(await apiFetch('/api/notifications')); } catch (e) { flashError(e.message); }
+  }
+
+  async function openReports() {
+    setShowProfile(false);
+    setShowReports(true);
+    try { setReportSummary(await apiFetch('/api/reports/summary')); } catch (e) { flashError(e.message); }
+  }
+
+  const selectedPlot = plots.find(p => p.id === selectedId);
+  const selectedWorker = workers.find(w => w.id === selectedWorkerId);
+  const myPoints = currentUser?.workerId ? (points[currentUser.workerId] || 0) : Object.values(points).reduce((a, b) => a + b, 0);
+
+  let totalTasks = 0, doneCount = 0;
+  plots.forEach(plot => {
+    getTasks(plot).forEach(k => {
+      totalTasks++;
+      if (done[`${plot.id}-${k}`]) doneCount++;
+    });
+  });
+  const pct = totalTasks ? Math.round((doneCount / totalTasks) * 100) : 0;
+  const alertCount = plots.filter(p => {
+    const hasPending = (p.taskIds || []).some(k => !done[`${p.id}-${k}`]);
+    return hasPending || p.health < 50 || p.lastVisit > 7;
+  }).length;
+
+  async function toggleTask(plotId, key, photoUrl) {
+    const k = `${plotId}-${key}`;
+    try {
+      const result = await apiFetch('/api/tasks/toggle', { method: 'POST', body: JSON.stringify({ key: k, photoUrl }) });
+      setDone(prev => ({ ...prev, [k]: result.done }));
+      setPhotos(prev => {
+        if (result.done && result.photoUrl) return { ...prev, [k]: result.photoUrl };
+        const next = { ...prev }; delete next[k]; return next;
+      });
+      if (result.workerIds?.length) {
+        setPoints(prev => {
+          const next = { ...prev };
+          result.workerIds.forEach(wid => { next[wid] = (next[wid] || 0) + result.pointsDelta; });
+          return next;
+        });
+      }
+      if (result.done) {
+        setToast('🎉 สำเร็จ! +10 แต้ม');
+        setTimeout(() => setToast(null), 1400);
+      }
+    } catch (e) {
+      flashError(e.message);
+    }
+  }
+
+  function compressImageFile(file, maxDim = 1280, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('อ่านไฟล์ไม่สำเร็จ'));
+      reader.onload = ev => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('ไฟล์รูปเสีย'));
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function capturePhoto(plotId, taskKey, file) {
+    try {
+      const dataUrl = await compressImageFile(file);
+      const { url } = await apiFetch('/api/upload', { method: 'POST', body: JSON.stringify({ data: dataUrl }) });
+      await toggleTask(plotId, taskKey, url);
+    } catch (e) {
+      flashError(`อัปโหลดรูปไม่สำเร็จ: ${e.message}`);
+    }
+  }
+
+  async function toggleAssignWorker(plotId, key, workerId) {
+    const k = `${plotId}-${key}`;
+    try {
+      const result = await apiFetch('/api/assignments/toggle', { method: 'POST', body: JSON.stringify({ key: k, workerId }) });
+      setAssignments(prev => {
+        const next = { ...prev };
+        if (result.workerIds.length) next[k] = result.workerIds;
+        else delete next[k];
+        return next;
+      });
+    } catch (e) {
+      flashError(e.message);
+    }
+  }
+
+  /* อัปเดต UI ทันทีให้ลื่น (เช่น ลาก slider สุขภาพ) แล้วหน่วงค่อยยิง API กันสแปม request ระหว่างลาก */
+  function updatePlot(plotId, patch) {
+    setPlots(prev => prev.map(p => p.id === plotId ? { ...p, ...patch } : p));
+    clearTimeout(plotPatchTimers.current[plotId]);
+    plotPatchTimers.current[plotId] = setTimeout(async () => {
+      try {
+        const updated = await apiFetch(`/api/plots/${plotId}`, { method: 'PATCH', body: JSON.stringify(patch) });
+        setPlots(prev => prev.map(p => p.id === plotId ? updated : p));
+      } catch (e) {
+        flashError(`บันทึกไม่สำเร็จ: ${e.message}`);
+      }
+    }, 400);
+  }
+
+  function togglePlotTask(plotId, taskId) {
+    const plot = plots.find(p => p.id === plotId);
+    if (!plot) return;
+    const current = plot.taskIds || [];
+    const isActive = current.includes(taskId);
+    updatePlot(plotId, { taskIds: isActive ? current.filter(id => id !== taskId) : [...current, taskId] });
+  }
+
+  function updateWorker(workerId, patch) {
+    setWorkers(prev => prev.map(w => w.id === workerId ? { ...w, ...patch } : w));
+    clearTimeout(workerPatchTimers.current[workerId]);
+    workerPatchTimers.current[workerId] = setTimeout(async () => {
+      try {
+        const updated = await apiFetch(`/api/workers/${workerId}`, { method: 'PATCH', body: JSON.stringify(patch) });
+        setWorkers(prev => prev.map(w => w.id === workerId ? updated : w));
+      } catch (e) {
+        flashError(`บันทึกไม่สำเร็จ: ${e.message}`);
+      }
+    }, 400);
+  }
+
+  async function addPlot(data) {
+    const plot = await apiFetch('/api/plots', { method: 'POST', body: JSON.stringify(data) });
+    setPlots(prev => [...prev, plot]);
+  }
+
+  async function deletePlot(plotId) {
+    try {
+      await apiFetch(`/api/plots/${plotId}`, { method: 'DELETE' });
+      setPlots(prev => prev.filter(p => p.id !== plotId));
+      setAssignments(prev => {
+        const next = {};
+        Object.entries(prev).forEach(([k, v]) => { if (!k.startsWith(`${plotId}-`)) next[k] = v; });
+        return next;
+      });
+      goHome();
+    } catch (e) {
+      flashError(`ลบไม่สำเร็จ: ${e.message}`);
+    }
+  }
+
+  async function addWorker(data) {
+    const worker = await apiFetch('/api/workers', { method: 'POST', body: JSON.stringify(data) });
+    setWorkers(prev => [...prev, worker]);
+  }
+
+  async function deleteWorker(workerId) {
+    try {
+      await apiFetch(`/api/workers/${workerId}`, { method: 'DELETE' });
+      setWorkers(prev => prev.filter(w => w.id !== workerId));
+      setAssignments(prev => {
+        const next = {};
+        Object.entries(prev).forEach(([k, ids]) => {
+          const filtered = ids.filter(id => id !== workerId);
+          if (filtered.length) next[k] = filtered;
+        });
+        return next;
+      });
+      setView('team');
+      setSelectedWorkerId(null);
+    } catch (e) {
+      flashError(`ลบไม่สำเร็จ: ${e.message}`);
+    }
+  }
+
+  function goHome() {
+    setView('overview');
+    setSelectedId(null);
+    setSelectedWorkerId(null);
+  }
+
+  if (!authChecked) return (
+    <div className="h-screen w-full flex items-center justify-center poke-outer">
+      <div style={{background:'#f0e4cc',border:'4px solid #35302a',boxShadow:'6px 6px 0 #35302a',borderRadius:'4px',padding:'32px 40px',textAlign:'center',position:'relative'}}>
+        <div style={{position:'absolute',inset:'6px',border:'2px solid #35302a',borderRadius:'2px',pointerEvents:'none'}}/>
+        <div style={{fontSize:'52px',marginBottom:'16px',animation:'px-bounce 1s infinite'}}>🌳</div>
+        <div style={{fontFamily:'TA 8 BIT',fontSize:'10px',color:'#35302a',letterSpacing:'1px',marginBottom:'8px',lineHeight:'2'}}>LOADING...</div>
+        <div style={{fontFamily:'TA 8 BIT',fontSize:'13px',color:'#1e3a5c',marginBottom:'16px'}}>กำลังโหลดข้อมูล</div>
+        <div style={{height:'12px',background:'#c4a87a',border:'2px solid #35302a',borderRadius:'2px',overflow:'hidden',width:'160px'}}>
+          <div style={{height:'100%',background:'#f0b800',width:'70%',animation:'px-blink 0.8s infinite'}}/>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (!currentUser) return <LoginScreen onLoggedIn={handleLoggedIn} />;
+
+  if (loadError) return (
+    <div className="h-screen w-full flex items-center justify-center poke-outer">
+      <div style={{background:'#f0e4cc',border:'4px solid #35302a',boxShadow:'6px 6px 0 #35302a',padding:'28px',textAlign:'center',maxWidth:'280px'}}>
+        <div style={{fontSize:'40px',marginBottom:'12px'}}>⚠️</div>
+        <p style={{fontFamily:'TA 8 BIT',fontSize:'13px',color:'#4a3f35',fontWeight:700,marginBottom:'14px'}}>{loadError}</p>
+        <button onClick={() => { setLoadError(''); loadServerState(); }}
+          className="px-4 py-2 font-bold text-white active:scale-95" style={{background:'#1e3a5c',border:'2px solid #35302a'}}>
+          ลองใหม่
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="h-screen w-full poke-outer flex items-center justify-center">
+      <div className="h-full w-full max-w-md flex flex-col relative" style={{background:'#c4a87a'}}>
+
+        {/* Header — Pokemon blue title bar */}
+        <header className="shrink-0 flex items-center justify-between" style={{
+          background:'#1e3a5c',
+          borderBottom:'4px solid #35302a',
+          padding:'10px 14px',
+        }}>
+          <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
+            <div style={{background:'#f0e4cc',border:'3px solid #35302a',padding:'3px 6px',boxShadow:'3px 3px 0 #35302a'}}>
+              <img src="/logo.png" alt="Tharnthip Farm"
+                style={{height:'52px',width:'auto',objectFit:'contain',display:'block'}}/>
+            </div>
+            <div style={{fontFamily:'TA 8 BIT',fontSize:'14px',color:'#f0e4cc',marginTop:'2px',fontWeight:700}}>
+              400 ไร่ · {plots.length} แปลง · {workers.length} คนงาน
+            </div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:'5px'}}>
+            <span style={{fontFamily:"'TA 8 BIT',sans-serif",fontSize:'17px',fontWeight:800,color:'#f0b800',textShadow:'1px 1px 0 #35302a'}}>⭐{myPoints}</span>
+            <button onClick={openNotifications} className="active:scale-90" style={{position:'relative',background:'none',border:'none',fontSize:'18px',lineHeight:1,cursor:'pointer'}}>
+              🔔
+              {alertCount > 0 && (
+                <span style={{position:'absolute',top:'-4px',right:'-6px',background:'#4a3f35',color:'#f0e4cc',borderRadius:'50%',fontSize:'9px',fontWeight:700,width:'15px',height:'15px',display:'flex',alignItems:'center',justifyContent:'center',border:'1px solid #35302a'}}>{alertCount}</span>
+              )}
+            </button>
+            <button onClick={() => setShowProfile(true)} className="active:scale-90" style={{background:'none',border:'none',fontSize:'18px',lineHeight:1,cursor:'pointer'}}>
+              {currentUser.role === 'owner' ? '👑' : '🧑‍🌾'}
+            </button>
+            {!isAppInstalled && (
+              <button onClick={handleInstallClick} className="active:scale-90" title="ติดตั้งแอป"
+                style={{background:'#f0b800',border:'2px solid #35302a',boxShadow:'2px 2px 0 #35302a',fontSize:'15px',lineHeight:1,cursor:'pointer',padding:'4px 5px',display:'flex',alignItems:'center'}}>
+                📲
+              </button>
+            )}
+            {/* Black pixel dog — 20col×14row, viewBox 20×14 at 4px/cell = 80×56px */}
+            <svg width="62" height="43" viewBox="0 0 20 14" xmlns="http://www.w3.org/2000/svg"
+              style={{imageRendering:'pixelated',display:'block',animation:'dogwalk 0.36s ease-in-out infinite alternate'}}>
+              {/* TAIL curled up left */}
+              <rect x="1" y="0" width="2" height="1" fill="#35302a"/>
+              <rect x="0" y="1" width="3" height="1" fill="#35302a"/>
+              <rect x="0" y="2" width="2" height="1" fill="#35302a"/>
+              <rect x="1" y="3" width="1" height="1" fill="#35302a"/>
+              {/* HEAD right — ear top */}
+              <rect x="13" y="0" width="3" height="1" fill="#35302a"/>
+              {/* Head row 1 */}
+              <rect x="12" y="1" width="5" height="1" fill="#35302a"/>
+              <rect x="13" y="1" width="2" height="1" fill="#35302a"/>
+              {/* Head row 2 — GREEN EYE */}
+              <rect x="12" y="2" width="6" height="1" fill="#35302a"/>
+              <rect x="14" y="2" width="2" height="1" fill="#f0b800"/>
+              <rect x="15" y="2" width="1" height="1" fill="#f0e4cc"/>
+              {/* Head row 3 — snout */}
+              <rect x="12" y="3" width="7" height="1" fill="#35302a"/>
+              <rect x="17" y="3" width="2" height="1" fill="#35302a"/>
+              {/* Head row 4 — lower face */}
+              <rect x="12" y="4" width="6" height="1" fill="#35302a"/>
+              {/* Tongue */}
+              <rect x="17" y="4" width="2" height="1" fill="#c4a87a"/>
+              <rect x="17" y="5" width="2" height="1" fill="#c4a87a"/>
+              <rect x="17" y="6" width="1" height="1" fill="#4a3f35"/>
+              {/* BODY */}
+              <rect x="2" y="2" width="11" height="1" fill="#35302a"/>
+              <rect x="2" y="3" width="11" height="1" fill="#35302a"/>
+              <rect x="2" y="4" width="11" height="1" fill="#35302a"/>
+              <rect x="2" y="5" width="10" height="1" fill="#35302a"/>
+              <rect x="2" y="6" width="10" height="1" fill="#35302a"/>
+              <rect x="3" y="7" width="9"  height="1" fill="#35302a"/>
+              {/* Shadow edge */}
+              <rect x="2" y="3" width="1" height="5" fill="#35302a"/>
+              <rect x="3" y="7" width="9" height="1" fill="#35302a"/>
+              {/* BANDANA blue-purple */}
+              <rect x="9"  y="3" width="3" height="1" fill="#c4a87a"/>
+              <rect x="8"  y="4" width="4" height="1" fill="#c4a87a"/>
+              <rect x="9"  y="4" width="2" height="1" fill="#ddd0b0"/>
+              <rect x="8"  y="5" width="5" height="1" fill="#c4a87a"/>
+              <rect x="9"  y="6" width="3" height="1" fill="#4a3f35"/>
+              <rect x="10" y="7" width="2" height="1" fill="#4a3f35"/>
+              {/* LEGS Frame 1 */}
+              <g className="dog-f1">
+                <rect x="3"  y="8" width="1" height="3" fill="#35302a"/>
+                <rect x="3"  y="10" width="2" height="1" fill="#35302a"/>
+                <rect x="7"  y="8" width="1" height="3" fill="#35302a"/>
+                <rect x="7"  y="10" width="2" height="1" fill="#35302a"/>
+                <rect x="10" y="8" width="1" height="3" fill="#35302a"/>
+                <rect x="10" y="10" width="2" height="1" fill="#35302a"/>
+              </g>
+              {/* LEGS Frame 2 */}
+              <g className="dog-f2">
+                <rect x="4"  y="8" width="1" height="3" fill="#35302a"/>
+                <rect x="4"  y="10" width="2" height="1" fill="#35302a"/>
+                <rect x="6"  y="8" width="1" height="3" fill="#35302a"/>
+                <rect x="6"  y="10" width="2" height="1" fill="#35302a"/>
+                <rect x="11" y="8" width="1" height="3" fill="#35302a"/>
+                <rect x="11" y="10" width="2" height="1" fill="#35302a"/>
+              </g>
+            </svg>
+          </div>
+        </header>
+
+        {/* Main */}
+        <main className="flex-1 overflow-y-auto px-4 pt-4 pb-8" style={{background:'#c4a87a'}}>
+          {view === 'overview' && (
+            <>
+              <div className="rounded-2xl p-4 mb-4 shadow-md bg-gradient-to-r from-amber-400 to-orange-400 text-white">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-lg font-extrabold">📋 ภารกิจวันนี้</span>
+                  <span className="font-bold">{doneCount}/{totalTasks}</span>
+                </div>
+                <div className="w-full bg-amber-600 rounded-full h-3 overflow-hidden">
+                  <div className="bg-white h-3 rounded-full transition-all duration-300" style={{ width: `${pct}%` }} />
+                </div>
+                {pct === 100 && (
+                  <div className="flex items-center gap-1 mt-2 text-sm font-semibold">
+                    🏆 ครบทุกภารกิจวันนี้!
+                  </div>
+                )}
+              </div>
+
+              <h2 className="text-stone-700 mb-2 font-extrabold">👥 ทีมงานตอนนี้</h2>
+              <div className="flex gap-2 overflow-x-auto pb-1 mb-4">
+                {workers.map(worker => {
+                  const curPlotId = getCurrentPlotId(worker.id, assignments, done);
+                  const curPlot = curPlotId ? plots.find(p => p.id === curPlotId) : null;
+                  const myKeys = getWorkerTaskKeys(worker.id, assignments);
+                  const statusLabel = curPlot ? curPlot.name : (myKeys.length > 0 ? 'เสร็จแล้ว' : 'ว่าง');
+                  return (
+                    <button
+                      key={worker.id}
+                      onClick={() => { setSelectedWorkerId(worker.id); setView('worker'); }}
+                      className="flex flex-col items-center gap-1 bg-white rounded-2xl p-2 shadow-sm shrink-0 w-20 active:scale-95 transition-transform"
+                    >
+                      <div className="relative">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center text-lg overflow-hidden ${worker.color}`}>
+                          {worker.avatarImg
+                            ? <img src={worker.avatarImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                            : worker.avatar}
+                        </div>
+                        <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${curPlot ? 'bg-green-500' : 'bg-stone-300'}`} />
+                      </div>
+                      <p className="text-xs font-bold text-stone-700 truncate w-full text-center">{worker.name}</p>
+                      <p className={`text-xs text-center truncate w-full ${curPlot ? 'text-green-600 font-semibold' : 'text-stone-400'}`}>{statusLabel}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-stone-700 font-extrabold">🗺️ แปลงทั้งหมด</h2>
+                {currentUser.role === 'owner' && (
+                  <button onClick={() => setShowAddPlot(true)} className="text-xs font-bold px-3 py-1.5 rounded-full bg-green-500 text-white active:scale-95">+ เพิ่มแปลง</button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pb-2">
+                {plots.map(plot => {
+                  const tasks = getTasks(plot);
+                  const allDone = tasks.every(k => done[`${plot.id}-${k}`]);
+                  const workersHere = workers.filter(w => getCurrentPlotId(w.id, assignments, done) === plot.id);
+                  return (
+                    <button
+                      key={plot.id}
+                      onClick={() => { setSelectedId(plot.id); setView('detail'); }}
+                      className="relative bg-white rounded-2xl pt-5 pb-3 px-2 shadow-md flex flex-col items-center text-center active:scale-95 transition-transform"
+                    >
+                      <span className="absolute -top-2 -left-2 w-7 h-7 rounded-lg bg-green-800 text-white flex items-center justify-center text-sm shadow font-extrabold">{plot.id}</span>
+                      {allDone && (
+                        <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center shadow text-sm font-bold">✓</span>
+                      )}
+                      <HealthRing value={plot.health} />
+                      <p className="mt-2 text-stone-800 font-extrabold">{plot.name}</p>
+                      <p className="text-xs text-stone-500 mb-1.5">{plot.variety} • {plot.trees} ต้น</p>
+                      <div className="flex gap-1.5 h-4 items-center text-sm flex-wrap justify-center">
+                        {(plot.taskIds || []).filter(id => id !== 'photo').map(id => {
+                          const t = taskLibrary.find(t => t.id === id);
+                          return t ? <span key={id}>{t.icon}</span> : null;
+                        })}
+                        {plot.lastVisit > 7 && <span>⚠️</span>}
+                      </div>
+                      {workersHere.length > 0 && (
+                        <div className="flex gap-1 flex-wrap justify-center mt-1.5">
+                          {workersHere.map(w => (
+                            <div key={w.id} className={`w-5 h-5 rounded-full flex items-center justify-center text-xs overflow-hidden ${w.color}`}>
+                              {w.avatarImg
+                                ? <img src={w.avatarImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                                : w.avatar}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {view === 'detail' && selectedPlot && (
+            <PlotDetail
+              plot={selectedPlot}
+              done={done}
+              assignments={assignments}
+              workers={workers}
+              taskLibrary={taskLibrary}
+              onToggle={toggleTask}
+              onToggleWorker={toggleAssignWorker}
+              onUpdatePlot={updatePlot}
+              onDeletePlot={deletePlot}
+              onBack={() => setView('overview')}
+              canEdit={currentUser.role === 'owner'}
+              photos={photos}
+              onCapturePhoto={capturePhoto}
+              onEditingChange={v => { editingGuardRef.current = v; }}
+            />
+          )}
+
+          {view === 'team' && (
+            <TeamOverview
+              plots={plots}
+              workers={workers}
+              assignments={assignments}
+              done={done}
+              doneCount={doneCount}
+              totalTasks={totalTasks}
+              onSelectWorker={(id) => { setSelectedWorkerId(id); setView('worker'); }}
+              onAddWorker={currentUser.role === 'owner' ? () => setShowAddWorker(true) : null}
+            />
+          )}
+
+          {view === 'warehouse' && (
+            <WarehouseView
+              warehouse={warehouse}
+              onUpdate={setWarehouse}
+            />
+          )}
+
+          {view === 'calendar' && (
+            <CalendarView
+              calendarNotes={calendarNotes}
+              onUpdateNotes={setCalendarNotes}
+            />
+          )}
+
+          {view === 'sales' && (
+            <SalesView
+              salesData={salesData}
+              onUpdate={setSalesData}
+            />
+          )}
+
+          {view === 'worker' && selectedWorker && (
+            <WorkerDetail
+              worker={selectedWorker}
+              plots={plots}
+              workers={workers}
+              assignments={assignments}
+              done={done}
+              taskLibrary={taskLibrary}
+              onToggle={toggleTask}
+              onToggleWorker={toggleAssignWorker}
+              onUpdateWorker={updateWorker}
+              onDeleteWorker={deleteWorker}
+              onBack={() => setView('team')}
+              canEdit={currentUser.role === 'owner' || currentUser.workerId === selectedWorker.id}
+              isOwner={currentUser.role === 'owner'}
+              photos={photos}
+              onCapturePhoto={capturePhoto}
+              onEditingChange={v => { editingGuardRef.current = v; }}
+            />
+          )}
+        </main>
+
+        {/* Task toolbar — แสดงเฉพาะตอนดูรายละเอียดแปลง (เจ้าของเท่านั้นที่กำหนดประเภทงานของแปลงได้) */}
+        {view === 'detail' && selectedPlot && currentUser.role === 'owner' && (
+          <div className="shrink-0 bg-white border-t border-stone-100 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-stone-400 font-semibold shrink-0">🛠️ งาน:</span>
+              <div className="flex gap-1.5 overflow-x-auto flex-1 pb-0.5">
+                {taskLibrary.map(task => {
+                  const active = (selectedPlot.taskIds || []).includes(task.id);
+                  return (
+                    <button
+                      key={task.id}
+                      onClick={() => togglePlotTask(selectedPlot.id, task.id)}
+                      className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full shrink-0 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap ${active ? 'bg-green-500 text-white shadow-sm' : 'bg-stone-100 text-stone-500'}`}
+                    >
+                      <span>{task.icon}</span><span>{task.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {(selectedPlot.taskIds || []).filter(id => !taskLibrary.some(t => t.id === id)).map(id => (
+                <button
+                  key={id}
+                  onClick={() => togglePlotTask(selectedPlot.id, id)}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-full shrink-0 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap bg-red-400 text-white"
+                  title={`กดเพื่อลบงานที่ไม่รู้จักออกจากแปลง (${id})`}
+                >
+                  ❓ ×
+                </button>
+              ))}
+              <button onClick={() => setShowLibrary(true)} className="shrink-0 w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold active:scale-95" title="จัดการคลังงาน">⚙️</button>
+            </div>
+          </div>
+        )}
+
+        {/* Toast — Pokemon dialog popup */}
+        {toast && (
+          <div style={{position:'absolute',bottom:'88px',left:'50%',transform:'translateX(-50%)',background:'#f0e4cc',border:'4px solid #35302a',boxShadow:'4px 4px 0 #35302a',borderRadius:'4px',padding:'10px 18px',zIndex:20,whiteSpace:'nowrap',display:'flex',alignItems:'center',gap:'8px'}}>
+            <span style={{fontFamily:'TA 8 BIT',fontSize:'9px',color:'#f0b800',animation:'px-bounce 0.5s infinite'}}>▶</span>
+            <span style={{fontFamily:'TA 8 BIT',fontSize:'14px',fontWeight:'700',color:'#35302a'}}>{toast}</span>
+          </div>
+        )}
+
+        {/* Library manager overlay */}
+        {showLibrary && (
+          <LibraryManager
+            taskLibrary={taskLibrary}
+            onUpdate={async (newLib) => {
+              setTaskLibrary(newLib);
+              const customDefs = newLib.filter(t => t.id.startsWith('custom-'));
+              try { await apiFetch('/api/task-defs', { method: 'PUT', body: JSON.stringify(customDefs) }); }
+              catch (e) { console.warn('บันทึก task library ไม่สำเร็จ:', e); }
+            }}
+            onClose={() => setShowLibrary(false)}
+          />
+        )}
+
+        {showProfile && (
+          <ProfilePanel
+            user={currentUser}
+            onClose={() => setShowProfile(false)}
+            onLogout={handleLogout}
+            onOpenReports={openReports}
+          />
+        )}
+
+        {showNotifications && (
+          <NotificationsPanel
+            notifications={notifications}
+            onClose={() => setShowNotifications(false)}
+          />
+        )}
+
+        {showReports && (
+          <ReportsPanel
+            summary={reportSummary}
+            onClose={() => setShowReports(false)}
+          />
+        )}
+
+        {showAddPlot && (
+          <AddPlotModal onSubmit={addPlot} onClose={() => setShowAddPlot(false)} />
+        )}
+
+        {showAddWorker && (
+          <AddWorkerModal onSubmit={addWorker} onClose={() => setShowAddWorker(false)} />
+        )}
+
+        {showIOSInstallHelp && (
+          <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.4)'}} onClick={() => setShowIOSInstallHelp(false)}>
+            <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
+              <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4" />
+              <h3 className="font-extrabold text-stone-800 text-base mb-3">📲 ติดตั้งแอปบน iPhone/iPad</h3>
+              <div className="space-y-3 mb-4">
+                <div className="flex items-start gap-3">
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold">1</span>
+                  <p className="text-sm text-stone-700 font-medium">เปิดหน้านี้ด้วย <b>Safari</b> (ปุ่มนี้ใช้ไม่ได้กับ Chrome บน iPhone) แตะปุ่ม <b>แชร์</b> <span style={{fontSize:'18px'}}>⬆️</span> แถบด้านล่างจอ</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold">2</span>
+                  <p className="text-sm text-stone-700 font-medium">เลื่อนหา <b>"เพิ่มไปยังหน้าจอโฮม"</b> (Add to Home Screen) แล้วแตะ</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold">3</span>
+                  <p className="text-sm text-stone-700 font-medium">แตะ <b>"เพิ่ม"</b> (Add) มุมขวาบน — จะมีไอคอนแอปโชว์บนหน้าจอโฮมทันที</p>
+                </div>
+              </div>
+              <button onClick={() => setShowIOSInstallHelp(false)} className="w-full rounded-2xl p-3 font-bold text-white bg-blue-500 active:scale-95">เข้าใจแล้ว</button>
+            </div>
+          </div>
+        )}
+
+        {showAndroidInstallHelp && (
+          <div className="fixed inset-0 z-40 flex items-end justify-center" style={{background:'rgba(0,0,0,0.4)'}} onClick={() => setShowAndroidInstallHelp(false)}>
+            <div className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
+              <div className="w-10 h-1 bg-stone-200 rounded-full mx-auto mb-4" />
+              <h3 className="font-extrabold text-stone-800 text-base mb-3">📲 เพิ่มไอคอนแอปที่หน้าจอหลัก</h3>
+              <p className="text-sm text-stone-500 mb-3">เข้าผ่าน IP ในเครือข่ายเดียวกัน (ไม่ใช่ https) ปุ่มติดตั้งอัตโนมัติของ Chrome จะใช้ไม่ได้ แต่เพิ่มไอคอนเองจากเมนู Chrome ได้ตามนี้:</p>
+              <div className="space-y-3 mb-4">
+                <div className="flex items-start gap-3">
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">1</span>
+                  <p className="text-sm text-stone-700 font-medium">แตะปุ่มจุดสามจุด <b>⋮</b> มุมขวาบนของ Chrome</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">2</span>
+                  <p className="text-sm text-stone-700 font-medium">เลือก <b>"เพิ่มไปยังหน้าจอหลัก"</b> หรือ <b>"ติดตั้งแอป"</b> (Add to Home screen / Install app)</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="shrink-0 w-7 h-7 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">3</span>
+                  <p className="text-sm text-stone-700 font-medium">แตะ <b>"เพิ่ม"</b> ยืนยัน — จะมีไอคอนแอปโชว์บนหน้าจอหลักทันที</p>
+                </div>
+              </div>
+              <button onClick={() => setShowAndroidInstallHelp(false)} className="w-full rounded-2xl p-3 font-bold text-white bg-green-600 active:scale-95">เข้าใจแล้ว</button>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom nav — Pokemon battle menu */}
+        <nav className="shrink-0 flex justify-around gap-1.5 px-2 py-2" style={{background:'#c4a87a',borderTop:'4px solid #35302a',boxShadow:'0 -2px 0 #c4a87a'}}>
+          <NavItem icon={<PixI n="home" s={48}/>} label="หน้าหลัก" active={view === 'overview'} onClick={goHome} />
+          <NavItem icon={<PixI n="team" s={48}/>} label="ทีมงาน" active={view === 'team' || view === 'worker'} onClick={() => { setView('team'); setSelectedWorkerId(null); }} />
+          <NavItem icon={<PixI n="cal" s={48}/>} label="ปฏิทิน" active={view === 'calendar'} onClick={() => setView('calendar')} />
+          <NavItem icon={<PixI n="store" s={48}/>} label="โกดัง" active={view === 'warehouse'} onClick={() => setView('warehouse')} />
+          <NavItem icon={<PixI n="coin" s={48}/>} label="งานขาย" active={view === 'sales'} onClick={() => setView('sales')} />
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<DurianFarmApp />);
+</script>
+
+<script>
+/* ── Explicitly transform + run the app source above, instead of relying on
+   Babel standalone's automatic <script type="text/babel"> page scan.
+   That auto-scan's DEFAULT preset-react options now emit the "automatic"
+   JSX runtime (`import { jsx } from "react/jsx-runtime"`) — a real ES
+   module import statement, which is a syntax error in a plain classic
+   <script> with no module/bundler, so the whole app source silently never
+   ran (blank navy screen, no console error, no DurianFarmApp defined).
+   Forcing { runtime: 'classic' } makes Babel emit React.createElement(...)
+   calls instead, which work with the plain global `window.React` we load
+   above. This bit us specifically after vendoring Babel locally — the
+   previously-cached CDN copy happened to predate that runtime defaulting
+   to "automatic". Pin behavior here, not the library version, since we
+   want a way to update vendor/babel.min.js later without this breaking
+   again silently. */
+(function() {
+  const src = document.getElementById('app-source').textContent;
+  const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]] }).code;
+  (0, eval)(out);
+})();
+</script>
+
+<script>
+/* ── PWA: just the Service Worker registration. The install BUTTON itself
+   (capturing beforeinstallprompt, iOS instructions) lives in React now —
+   see handleInstallClick in DurianFarmApp — so it can render as a normal
+   persistent header button instead of a one-off vanilla-DOM banner. ── */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
